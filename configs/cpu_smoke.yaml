@@ -1,0 +1,48 @@
+# Smallest possible real run: checks that the whole pipeline works end to end on CPU
+# before any GPU time is spent. Not an experiment, and its numbers are not results.
+#
+#   python -m src.train --config configs/cpu_smoke.yaml
+#
+# Expect a few minutes on CPU. If this fails, nothing larger will work.
+
+name: cpu_smoke
+seed: 0
+
+data:
+  csv: data/PartialEdit/PartialEdit_E1E2.csv
+  dataset_root: data/PartialEdit
+  subsets: [E1]
+  # Deliberately NOT the official speaker lists. With only 40 files, the official
+  # partition would leave some splits empty or nearly so; a random speaker-disjoint
+  # split keeps all three usable. This is a plumbing check, not an experiment, and its
+  # numbers are not comparable with anything.
+  speaker_lists: null
+  # A deterministic subsample, so the run is quick and repeatable. This is also the
+  # shape of the "lighter substitute" the course allows when no GPU is available:
+  # frozen encoder, small head, data subset.
+  max_files: 40
+  split_fractions: [0.6, 0.2, 0.2]
+  split_seed: 0
+  label_mode: overlap
+
+model:
+  encoder: microsoft/wavlm-base-plus
+  freeze_encoder: true
+  head_hidden: 0          # linear head: 769 trainable parameters
+  layer_aggregation: last
+
+training:
+  n_frames: 60            # 1.2 s crops, so short utterances survive the length filter
+  batch_size: 4
+  epochs: 3
+  lr: 0.01                # high, because only a linear head is being fitted
+  codec_pool: null        # clean training, as in the H1 arm
+  resample_per_epoch: false
+  cache_features: true
+  max_cache_gb: 1.0
+  early_stopping_patience: 3
+
+eval:
+  threshold_criterion: f1
+  threshold_condition: clean
+  dev_max_files: 10

@@ -1,0 +1,40 @@
+# Pinned to the versions actually used to produce the results in results/.
+# Verified on Python 3.12.2 (see environment.md).
+#
+# Install with:
+#   python -m venv .venv
+#   .venv/Scripts/python -m pip install -r requirements.txt     # Windows
+#   .venv/bin/python     -m pip install -r requirements.txt     # Linux / macOS
+
+# --- numerics and io -------------------------------------------------------
+numpy==2.5.5
+scipy==1.18.1          # cross-correlation for codec alignment, filters
+soundfile==0.14.0      # wav read/write (libsndfile)
+pandas==3.1.1          # metadata tables, result tables
+scikit-learn==1.9.1    # cross-checking metric implementations only
+
+# --- plotting and config ---------------------------------------------------
+matplotlib==3.11.2
+PyYAML==6.0.4          # experiment configs
+tqdm==4.70.1
+
+# --- testing ---------------------------------------------------------------
+pytest==9.2.0
+
+# --- deep learning --------------------------------------------------------
+# torch 2.15.0 from PyPI on Windows is the CPU-only build (reported as 2.15.0+cpu).
+# That is enough for the frame-geometry checks and for a frozen-encoder baseline on a
+# data subset, which is the lighter substitute the course asks for when no GPU is
+# available. On Kaggle or Colab, install the GPU build for the CUDA version of that
+# machine instead of this line, and record it in environment.md.
+torch==2.15.0
+transformers==5.24.1   # microsoft/wavlm-base-plus, microsoft/wavlm-large
+
+# Pulled in by the two above; pinned so the environment is fully reproducible.
+safetensors==0.8.0
+tokenizers==0.23.3
+regex==2026.11.25
+filelock==4.3.2
+fsspec==2026.9.0
+sympy==1.14.0
+networkx==3.7

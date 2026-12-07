@@ -1,0 +1,57 @@
+# H2 arm, CPU-scale pilot: identical to cpu_h1_clean except for codec augmentation.
+#
+# Everything else is held fixed deliberately. H2 claims that codec augmentation is what
+# improves compressed-audio localization; that claim only holds if the two runs differ
+# in nothing else. Diff them before launching:
+#
+#   git diff --no-index configs/cpu_h1_clean.yaml configs/cpu_h2_augmented.yaml
+#
+# Only `name` and `training.codec_pool` may differ.
+#
+#   python -m src.train --config configs/cpu_h2_augmented.yaml
+#   python -m src.evaluate --run results/runs/cpu_h2_augmented_seed0 --split test \
+#       --confirm-test --max-files 250
+
+name: cpu_h2_augmented
+seed: 0
+
+data:
+  csv: data/PartialEdit/PartialEdit_E1E2.csv
+  dataset_root: data/PartialEdit
+  subsets: [E1]
+  speaker_lists: data/PartialEdit/spk
+  max_files: 9000
+  split_seed: 0
+  label_mode: overlap
+
+model:
+  encoder: microsoft/wavlm-base-plus
+  freeze_encoder: true
+  head_hidden: 256
+  head_dropout: 0.1
+  layer_aggregation: last
+
+training:
+  n_frames: 100
+  batch_size: 16
+  epochs: 25
+  lr: 0.001
+  weight_decay: 0.0
+  # clean plus the four seen codecs, drawn uniformly per training item.
+  # `clean` must stay in the pool: H2 claims augmentation helps on compressed audio
+  # *without* a significant drop on clean audio, which cannot hold if the model never
+  # sees clean audio. The unseen codecs (opus_6k, amrnb_12k2) are absent, and
+  # sample_condition raises if one is added.
+  codec_pool: [clean, opus_12k, opus_24k, mp3_32k, mp3_64k]
+  resample_per_epoch: false
+  cache_features: true
+  max_cache_gb: 6.0
+  early_stopping_patience: 6
+  pos_weight: null
+
+eval:
+  # The threshold is still chosen on clean dev audio, exactly as in the H1 arm. Picking
+  # it under a different condition here would change two things at once.
+  threshold_criterion: f1
+  threshold_condition: clean
+  dev_max_files: 80

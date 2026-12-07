@@ -1,0 +1,52 @@
+# H1 arm: train on clean audio only, then test under every codec condition.
+#
+# This run produces the "trained clean" row of the robustness table. The drop between
+# its clean score and its compressed scores is hypothesis H1.
+#
+#   python -m src.train --config configs/h1_baseline_clean.yaml --seed 0
+#   python -m src.train --config configs/h1_baseline_clean.yaml --seed 1
+#   python -m src.train --config configs/h1_baseline_clean.yaml --seed 2
+#   python -m src.evaluate --run results/runs/h1_baseline_clean_seed0 --split test
+#
+# Three seeds, because the protocol requires mean and standard deviation over at least
+# three. Each seed writes its own run directory.
+
+name: h1_baseline_clean
+seed: 0
+
+data:
+  csv: data/PartialEdit/PartialEdit_E1E2.csv
+  dataset_root: data/PartialEdit
+  subsets: [E1, E2]
+  # The release ships its own speaker partition (20 train / 20 dev / 70 eval, verified
+  # disjoint). Use it: a result is only comparable with the published ones when the
+  # split is the published one. With this set, split_fractions and split_seed are
+  # ignored, which is also why the three training seeds cannot change the split and
+  # the spread across seeds measures model variance alone.
+  speaker_lists: data/PartialEdit/spk
+  max_files: null
+  label_mode: overlap
+
+model:
+  encoder: microsoft/wavlm-base-plus
+  freeze_encoder: true
+  head_hidden: 0
+  layer_aggregation: last
+
+training:
+  n_frames: 150           # 3 s crops
+  batch_size: 8
+  epochs: 20
+  lr: 0.001
+  weight_decay: 0.0
+  codec_pool: null        # no augmentation: this is the clean-trained arm
+  resample_per_epoch: false
+  cache_features: true
+  max_cache_gb: 8.0
+  early_stopping_patience: 5
+  pos_weight: null        # measured from the crop distribution, not from whole files
+
+eval:
+  threshold_criterion: f1
+  threshold_condition: clean
+  dev_max_files: 200

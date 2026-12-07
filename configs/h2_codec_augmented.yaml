@@ -1,0 +1,64 @@
+# H2 arm: identical to h1_baseline_clean except for codec augmentation.
+#
+# Everything else is held fixed on purpose. The ablation compares this run against
+# h1_baseline_clean, so any other difference between the two configs would make the
+# comparison uninterpretable. Before launching, diff them:
+#
+#   git diff --no-index configs/h1_baseline_clean.yaml configs/h2_codec_augmented.yaml
+#
+# The only lines that may differ are `name` and `training.codec_pool`.
+#
+#   python -m src.train --config configs/h2_codec_augmented.yaml --seed 0
+#
+# The pool holds `clean` plus the four seen codecs. `clean` must stay in it: H2 claims
+# augmentation helps on compressed audio *without* a significant drop on clean audio,
+# which cannot be true if the model never sees clean audio. The unseen codecs
+# (opus_6k, amrnb_12k2) are absent, and `sample_condition` raises if one is added, since
+# training on them would make every unseen-codec result meaningless.
+
+name: h2_codec_augmented
+seed: 0
+
+data:
+  csv: data/PartialEdit/PartialEdit_E1E2.csv
+  dataset_root: data/PartialEdit
+  subsets: [E1, E2]
+  speaker_lists: data/PartialEdit/spk
+  max_files: null
+  label_mode: overlap
+  # Build the pool once, then set this. Compressing on the fly costs two ffmpeg
+  # processes per item and dominates everything else in this arm:
+  #
+  #   python scripts/make_compressed_set.py --config configs/h2_codec_augmented.yaml --out data/compressed --workers 8
+  #
+  # The script writes <out>/<condition>/<subset>/<filename>.wav, which is the layout
+  # src/data.py reads. If the path is wrong the run still works, just many times
+  # slower, and the `cache` line in train_log.jsonl is where that shows up.
+  precomputed_root: null
+
+model:
+  encoder: microsoft/wavlm-base-plus
+  freeze_encoder: true
+  head_hidden: 0
+  layer_aggregation: last
+
+training:
+  n_frames: 150
+  batch_size: 8
+  epochs: 20
+  lr: 0.001
+  weight_decay: 0.0
+  codec_pool: [clean, opus_12k, opus_24k, mp3_32k, mp3_64k]
+  resample_per_epoch: false
+  cache_features: true
+  max_cache_gb: 8.0
+  early_stopping_patience: 5
+  pos_weight: null
+
+eval:
+  # The threshold is still chosen on clean dev audio, exactly as in the H1 arm. Picking
+  # it under a different condition here would change two things at once and the ablation
+  # would no longer isolate the augmentation.
+  threshold_criterion: f1
+  threshold_condition: clean
+  dev_max_files: 200

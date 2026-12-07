@@ -1,0 +1,63 @@
+# H1 arm, CPU-scale pilot: train on clean audio, test under every codec condition.
+#
+# This is NOT the full protocol. It is the "lighter substitute" the course allows when
+# no GPU is available: frozen encoder, small head, and a subset of the data. Every
+# number it produces must be labelled as a CPU-scale pilot on a data subset, never
+# presented as the full experiment.
+#
+# What is reduced, and what is not:
+#   reduced  - one subset (E1 only), 6000 of ~42,000 utterances, 250 test files
+#   kept     - the official speaker splits, the frozen protocol, the frozen threshold,
+#              all 7 codec conditions, and every metric
+#
+# So the *shape* of the result is the real one. Only its precision is reduced.
+#
+#   python -m src.train --config configs/cpu_h1_clean.yaml
+#   python -m src.evaluate --run results/runs/cpu_h1_clean_seed0 --split test \
+#       --confirm-test --max-files 250
+
+name: cpu_h1_clean
+seed: 0
+
+data:
+  csv: data/PartialEdit/PartialEdit_E1E2.csv
+  dataset_root: data/PartialEdit
+  subsets: [E1]
+  # The release's own speaker partition, so the split is the published one.
+  speaker_lists: data/PartialEdit/spk
+  # The subsample is drawn with split_seed, so both arms see exactly the same files.
+  # If this differed between the two configs the ablation would compare two datasets.
+  max_files: 9000
+  split_seed: 0
+  label_mode: overlap
+
+model:
+  encoder: microsoft/wavlm-base-plus
+  freeze_encoder: true
+  # A small MLP rather than a single linear layer. Still the "simple baseline" of the
+  # protocol, but a linear probe on frozen features risks being close to chance, and a
+  # robustness result measured on a model that cannot do the task says nothing.
+  head_hidden: 256
+  head_dropout: 0.1
+  layer_aggregation: last
+
+training:
+  # 2 s crops. Measured on the real data: a 3 s crop would discard 30% of the
+  # utterances as too short, while 2 s keeps 98.7% of them, and the edited span
+  # is 0.66 s in the median so it fits comfortably either way.
+  n_frames: 100
+  batch_size: 16
+  epochs: 25
+  lr: 0.001
+  weight_decay: 0.0
+  codec_pool: null       # clean training: this is what H1 tests
+  resample_per_epoch: false
+  cache_features: true
+  max_cache_gb: 6.0
+  early_stopping_patience: 6
+  pos_weight: null       # measured from the crop distribution
+
+eval:
+  threshold_criterion: f1
+  threshold_condition: clean
+  dev_max_files: 80

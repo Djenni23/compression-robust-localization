@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data: never commit audio or datasets.
+# Note the pattern: "data/*" ignores the contents, which lets the negation below
+# re-include a single file. "data/" would ignore the directory itself and git would
+# not look inside it at all, so the negation would be silently ignored.
+data/*
+!data/README.md
+
+# Experiment outputs too large for git
+checkpoints/
+*.ckpt
+*.pt
+*.pth
+features/
+*.npy
+*.npz
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
