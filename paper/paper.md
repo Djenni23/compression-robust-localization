@@ -400,6 +400,18 @@ not, so *unseen codec* and *reduced bandwidth* are not separated. `opus_6k` is t
 condition overall, but it is both unseen **and** the lowest bitrate tested, so it cannot
 be used to argue that unseen-ness as such is what hurts.
 
+**Paired statistics.** Differencing each compressed condition against clean *within*
+each seed removes the shared seed variation, and the remaining differences are remarkably
+stable: the paired standard deviation is 0.0006 to 0.0017 against mean differences of
+0.0032 to 0.0280. A paired t-test over seeds gives p = 0.001 for `opus_6k`, 0.001 for
+`opus_12k`, 0.002 for `amrnb_12k2`, 0.008 for `mp3_32k`, 0.015 for `opus_24k` and 0.078
+for `mp3_64k`, and the percentile bootstrap interval excludes zero for all six. These
+p-values rest on a normality assumption three points cannot establish, and the exact
+paired permutation test over 2^3 = 8 sign assignments has a floor of p = 0.25, so none of
+this can reach conventional significance at this sample size. What it does show is that
+the H1 effect is large relative to its own seed-to-seed variation, which is the strongest
+statement three seeds support. Full output: `results/paired_tests.md`.
+
 **A warning about two of our own metrics.** Segment IoU and boundary error appear to
 *improve* under compression (segment IoU 0.4731 clean to 0.5000 at `mp3_32k`; boundary
 error 206.5 ms to 197.2 ms). This is not an improvement. Both are computed on *matched*
@@ -444,6 +456,16 @@ other unseen condition, `amrnb_12k2`, augmentation is slightly worse.
 This is a negative result, and we report it as one. The part worth keeping is that it is
 not uniform: augmentation buys something exactly where the distortion is most extreme,
 and buys nothing at bitrates where the clean-trained model already copes.
+
+**What the paired statistics add.** Unlike H1, no H2 comparison approaches significance:
+the paired t-test gives p = 0.187 for `opus_6k`, the best case, and 0.358 to 0.698
+elsewhere. Two details are worth keeping. First, the clean-audio *cost* of augmentation
+has a bootstrap interval of [+0.0005, +0.0122] that excludes zero, making it the more
+solidly established of the two H2 effects -- the harm is better evidenced than the help.
+Second, `opus_6k` is the only condition whose interval excludes zero in the helpful
+direction, [-0.0049, -0.0001], but it only just does so, and a percentile bootstrap built
+from three values is anti-conservative. We therefore keep the Section 5.3 reading: a
+consistent direction at 6 kbit/s, not a measured magnitude.
 
 **One observation we deliberately do not promote to a finding.** The augmented arm has a
 *smaller* seed-to-seed standard deviation than the clean-trained arm in **all seven**

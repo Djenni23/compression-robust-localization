@@ -44,7 +44,7 @@ smoke)
   "$PY" -m pytest -q
 
   say "codec alignment on synthetic audio (no dataset needed)"
-  "$PY" scripts/check_codec_alignment.py --synthetic \
+  "$PY" scripts/check_codec_alignment.py --synthetic 24 \
         --out results/codec_alignment_synthetic.csv
 
   say "WavLM frame geometry against the 20 ms label grid"
@@ -63,7 +63,7 @@ main)
         --out results/dataset_inspection.txt
 
   say "codec alignment on real speech, all 7 conditions"
-  "$PY" scripts/check_codec_alignment.py --root data/PartialEdit \
+  "$PY" scripts/check_codec_alignment.py --wav-dir data/PartialEdit/E1 --limit 200 \
         --out results/codec_alignment_real.csv
 
   say "precompute the compressed pool"

@@ -44,7 +44,7 @@ C. DETERMINISM IN TRAINING MODE
 
   Counter-demonstration: re-enabling WavLM's default SpecAugment
   (apply_spec_augment=True, mask_time_length=10 frames = 200 ms)
-  two forward passes, max |difference| = 3.140e-01
+  two forward passes, max |difference| = 2.870e-01
   As expected: the features change from one pass to the next. Spans of
   200 ms get masked at random, which is the size of the edited segments
   this project localises. Left on, it would erase the evidence while the
@@ -144,8 +144,8 @@ CODEC AUGMENTATION DRAW
 G. TIMING ON THIS MACHINE
 ==============================================================================
   device                cpu
-  batch 1 x 2s     0.17 s  ( 11.5x real time)
-  batch 4 x 2s     0.85 s  (  9.4x real time)
+  batch 1 x 2s     0.17 s  ( 12.1x real time)
+  batch 4 x 2s     0.90 s  (  8.9x real time)
   Forward only, no backward. Useful to size the frozen-encoder feature cache:
   features are computed once per condition and then reused for every epoch.
 
