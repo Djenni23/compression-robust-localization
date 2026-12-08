@@ -69,7 +69,10 @@ main)
   say "precompute the compressed pool"
   "$PY" scripts/make_compressed_set.py --config configs/cpu_h2_augmented.yaml
 
-  for cfg in cpu_h1_clean cpu_h2_augmented; do
+  # The four model arms. cpu_h1_clean and cpu_h2_augmented are the hypothesis test;
+  # cpu_b0_lfcc* and cpu_h1_clean_conv are the classical-baseline comparison and the
+  # context control that makes it interpretable.
+  for cfg in cpu_h1_clean cpu_h2_augmented              cpu_b0_lfcc cpu_b0_lfcc_nocontext cpu_h1_clean_conv; do
     for seed in "${H1_SEEDS[@]}"; do
       say "train $cfg seed $seed"
       "$PY" -m src.train --config "configs/$cfg.yaml" --seed "$seed" \
@@ -89,6 +92,9 @@ tables)
         --runs "$RUNS"/cpu_h1_clean_seed* "$RUNS"/cpu_h2_augmented_seed* \
         --split test --out results/paper_tables.md
 
+  say "localizer against the classical baseline, with context controlled"
+  "$PY" scripts/model_comparison.py --runs-dir "$RUNS" --split test         --out results/model_comparison.md
+
   say "paired significance analysis"
   "$PY" scripts/paired_tests.py \
         --runs "$RUNS"/cpu_h1_clean_seed* "$RUNS"/cpu_h2_augmented_seed* \
@@ -101,7 +107,8 @@ tables)
         --out results/figures/demo_h1.png
 
   echo
-  echo "Tables written: results/paper_tables.md, results/paired_tests.md"
+  echo "Tables written: results/paper_tables.md, results/paired_tests.md,"
+  echo "                results/model_comparison.md"
   ;;
 
 *)

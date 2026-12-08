@@ -35,11 +35,16 @@ model almost never misses an edited region in any condition (1 of 263 on clean),
 frame precision falls from 0.451 to 0.337 as the bitrate drops. **Codec augmentation did
 not recover the loss.** It helped consistently in only the most extreme condition
 (-0.0028 EER at 6 kbit/s, 3 of 3 seeds) and cost +0.0045 EER on clean audio, so our
-second hypothesis is rejected on its own terms. We also report a larger problem that
-compression does not cause: the model emits roughly eleven predicted segments per true
-edited region, and its predictions sit inside the true span. We argue that temporal
-coherence, not channel robustness, is the binding constraint on this task at this
-scale.
+second hypothesis is rejected on its own terms. A comparison against a classical
+baseline — LFCC features with a small CNN, 40,000 parameters and no pretraining — gives
+the sharpest result in the paper: **on clean audio the classical model wins on every
+metric** (frame EER 0.1484 against 0.2101), **and under compression it collapses nine
+times harder** (+0.3015 against +0.0280 at worst). Evaluated on clean audio alone, the two
+model families rank in the opposite order from how they rank under any codec in the
+protocol. We also report a larger problem that compression does not cause: the model emits
+roughly eleven predicted segments per true edited region, and its predictions sit inside
+the true span. We argue that temporal coherence, not channel robustness, is the binding
+constraint on this task at this scale.
 
 ---
 
@@ -493,6 +498,115 @@ held fixed, and the comparison is paired by seed.
 The ablation therefore isolates the contribution of codec augmentation alone, and its
 answer is the one in Section 5.3: a consistent but small gain at 6 kbit/s, a measurable
 cost on clean audio, nothing elsewhere.
+
+### 5.5 Comparison with a classical baseline
+
+The protocol requires a comparison against at least one simple or classical model. We use
+**LFCC features with a small 1-D CNN frame classifier**: 20 linear-frequency cepstral
+coefficients with deltas and delta-deltas, two convolutions of kernel 5, about 40,000
+trainable parameters, and no pretraining of any kind.
+
+We deliberately did *not* use "frozen WavLM plus a linear head" for this role, although
+the brief offers it. That model keeps the foundation model and varies only the head, so
+it measures the head. The question a classical baseline exists to answer is whether the
+pretrained encoder is doing the work, and only a model without WavLM can answer it.
+
+The comparison rests on one equality. Framing the waveform with a 400-sample window and a
+320-sample hop reproduces the encoder's frame count for **every** input length, because
+the convolution cascade has receptive field 400 and total stride 320 and therefore output
+length `floor((n - 400)/320) + 1` — the same formula. We verified this over 28,572
+lengths and a regression test keeps it true. The two models therefore sit on an identical
+frame grid, and the labels, crops, metrics and threshold procedure are reused unchanged.
+The configurations are identical in their data, training and evaluation sections; only
+the model block differs, and a check asserts it.
+
+#### The first result inverted the expected ranking
+
+| Clean audio, 3 seeds | Frame EER | Frame F1 | Segment IoU | Boundary (ms) | Pred. segments |
+|---|---|---|---|---|---|
+| WavLM + per-frame MLP | 0.2101 ± 0.0048 | 0.5449 | 0.4731 | 206.5 | 3,018 |
+| LFCC + CNN | **0.1484 ± 0.0049** | **0.6253** | **0.6685** | **131.9** | **1,933** |
+
+On clean audio the classical baseline is better on every metric we report, by margins far
+larger than the seed spread. Taken alone, this would say the foundation model is not
+earning its place.
+
+#### Features and context were varying together
+
+Before drawing that conclusion we have to account for a confound we introduced ourselves.
+The baseline's head is two convolutions of kernel 5, so each prediction sees nine frames
+(180 ms) of context. The WavLM arm's head is a per-frame MLP: WavLM's own self-attention
+provides context *inside* the frozen encoder, but the trainable part sees one frame at a
+time. The two arms differ in their features **and** in the context available to the part
+that learns.
+
+Two controls separate the factors, holding everything else fixed:
+
+| Clean frame EER | no context | context (180 ms) |
+|---|---|---|
+| **WavLM features** | 0.2101 ± 0.0048 | *(in progress)* |
+| **LFCC features** | 0.2347 ± 0.0054 | 0.1484 ± 0.0049 |
+
+Reading the completed cells: adding context to the classical model is worth **−0.0839**
+EER, while at matched (absent) context **WavLM beats LFCC by 0.0260**. The baseline's
+clean-audio win is a context effect, not a feature effect. The fourth cell, WavLM with the
+same convolutional head, is still running; it tests whether the same gain transfers to the
+foundation model, and Section 6 returns to what it would mean either way.
+
+#### The robustness gap is a feature effect, and it is large
+
+Context does not rescue the classical model under compression. Worst-case degradation
+against each arm's own clean score:
+
+| Arm | Clean EER | Worst condition | Degradation |
+|---|---|---|---|
+| WavLM + MLP | 0.2101 | `opus_6k` | **+0.0280** |
+| LFCC + MLP | 0.2347 | `amrnb_12k2` | +0.1998 |
+| LFCC + CNN | 0.1484 | `amrnb_12k2` | **+0.3015** |
+
+The classical features collapse with or without context, roughly **nine times** worse than
+the WavLM arm. By `mp3_32k` the baseline's EER has reached 0.4162 — close to the 0.5 of a
+coin toss — while the WavLM arm is still at 0.2199.
+
+A mechanism is easy to state and consistent with the pattern, though we have not tested it
+directly. A neural edit leaves a local spectral discontinuity at the splice. LFCC reads the
+spectrum almost directly, so it detects that discontinuity sharply — which is why it wins
+on clean audio. A transmission codec re-quantises the spectrum, and the discontinuity is
+precisely the kind of fine structure that re-quantisation discards. WavLM's representations
+encode coarser, higher-level structure that survives.
+
+#### For the classical model, the loss does not track the bitrate
+
+Section 5.2 reported that the WavLM arm degrades monotonically with bitrate inside each
+codec family. The baseline does not:
+
+| | MP3 64k | MP3 32k | Opus 24k | Opus 12k | Opus 6k |
+|---|---|---|---|---|---|
+| LFCC + CNN, change vs clean | +0.2782 | +0.2678 | +0.1482 | +0.1737 | +0.2630 |
+
+MP3 at 64 kbit/s — nearly transparent perceptually, and the mildest condition in the
+protocol — costs the baseline *more* than Opus at 6 kbit/s does. Within the MP3 family the
+loss is flat across a factor of two in bitrate, while within Opus it scales. This suggests
+that MDCT quantisation damages cepstra structurally rather than in proportion to the
+information discarded, and it is a caution against treating "bitrate" as a single axis of
+difficulty. We report it as an observation; isolating it would need a dedicated experiment.
+
+#### What this says about the research question
+
+This comparison is the strongest justification the project has produced for asking the
+question at all:
+
+> **Evaluated on clean audio alone, the two model families rank in the opposite order
+> from how they rank under any compression.** A reader of the clean-only table would
+> conclude that a 40,000-parameter classical model outperforms a 94-million-parameter
+> pretrained encoder at this task. Under the mildest codec in the protocol, that
+> conclusion reverses.
+
+Every published localization result on this corpus is a clean-audio result. We are not
+claiming those results are wrong; we are showing that the ordering they induce between
+model families does not survive the channel that real voice messages pass through. That is
+a different and more consequential claim than "accuracy drops", and it is what the
+compression axis adds.
 
 ---
 
