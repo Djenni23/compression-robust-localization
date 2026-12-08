@@ -1,0 +1,65 @@
+# Control for the classical baseline: LFCC features, but NO temporal context.
+#
+# Why this config exists. configs/cpu_b0_lfcc.yaml gives the classical baseline two 1-D
+# convolutions with kernel 5, so each prediction sees 9 frames (180 ms) of context. The
+# WavLM arm's head is a per-frame MLP with no context at all -- WavLM's own self-attention
+# provides context inside the frozen encoder, but the trainable part sees one frame.
+#
+# So if the classical baseline wins, there are two possible causes and the main
+# comparison cannot separate them:
+#
+#   (a) LFCC features suit this task better than frozen WavLM features, or
+#   (b) the convolutions' temporal context is doing the work, and the WavLM arm is simply
+#       missing it.
+#
+# Setting conv_kernel to 1 removes the context while keeping everything else: the same
+# features, the same depth, the same channel count, the same data, the same schedule. The
+# head becomes a per-frame MLP, directly comparable to the WavLM arm's head.
+#
+#   kernel 5 vs kernel 1  isolates the contribution of temporal context
+#   kernel 1 vs WavLM arm isolates the contribution of the features
+#
+# This is a control, not a competitor: it exists to make the baseline result
+# interpretable rather than to win.
+#
+#   python -m src.train --config configs/cpu_b0_lfcc_nocontext.yaml --seed 0
+#   python -m src.evaluate --run results/runs/cpu_b0_lfcc_nocontext_seed0 --split test \
+#       --confirm-test --max-files 250
+
+name: cpu_b0_lfcc_nocontext
+seed: 0
+
+data:
+  csv: data/PartialEdit/PartialEdit_E1E2.csv
+  dataset_root: data/PartialEdit
+  subsets: [E1]
+  speaker_lists: data/PartialEdit/spk
+  max_files: 9000
+  split_seed: 0
+  label_mode: overlap
+
+model:
+  kind: lfcc
+  lfcc_n_ceps: 20
+  conv_channels: 64
+  conv_kernel: 1          # the only line that differs from cpu_b0_lfcc.yaml
+  conv_layers: 2
+  head_dropout: 0.1
+
+training:
+  n_frames: 100
+  batch_size: 16
+  epochs: 25
+  lr: 0.001
+  weight_decay: 0.0
+  codec_pool: null
+  resample_per_epoch: false
+  cache_features: true
+  max_cache_gb: 6.0
+  early_stopping_patience: 6
+  pos_weight: null
+
+eval:
+  threshold_criterion: f1
+  threshold_condition: clean
+  dev_max_files: 80

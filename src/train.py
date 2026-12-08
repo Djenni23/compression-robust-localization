@@ -103,7 +103,10 @@ class ModelConfig:
     head_hidden: int = 0
     head_dropout: float = 0.0
     layer_aggregation: str = "last"
-    # Used only when kind == "lfcc".
+    # "mlp" = per-frame head; "conv" = 1-D convolutions over the frame axis, which is
+    # the direct test of whether fragmented output is a missing-context problem.
+    head_kind: str = "mlp"
+    # Used by kind == "lfcc", and by head_kind == "conv".
     lfcc_n_ceps: int = 20
     conv_channels: int = 64
     conv_kernel: int = 5

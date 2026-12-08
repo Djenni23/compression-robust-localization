@@ -294,6 +294,10 @@ class WavLMLocalizer(nn.Module):
         layer_aggregation: str = "last",
         spec_augment: bool = False,
         layerdrop: float = 0.0,
+        head_kind: str = "mlp",
+        conv_channels: int = 64,
+        conv_kernel: int = 5,
+        conv_layers: int = 2,
     ) -> None:
         super().__init__()
         if layer_aggregation not in {"last", "weighted"}:
@@ -323,7 +327,21 @@ class WavLMLocalizer(nn.Module):
         else:
             self.layer_weights = None
 
-        self.head = FrameHead(hidden_size, head_hidden, head_dropout)
+        # "mlp" is a per-frame classifier: each prediction sees one frame, and all the
+        # temporal context comes from inside the frozen encoder. "conv" adds 1-D
+        # convolutions over the frame axis, so predictions can also use their
+        # neighbours. Which of the two to use is an ablation, and it is the direct test
+        # of whether this model's fragmented output is a missing-context problem.
+        if head_kind == "mlp":
+            self.head = FrameHead(hidden_size, head_hidden, head_dropout)
+        elif head_kind == "conv":
+            self.head = ConvFrameHead(
+                hidden_size, channels=conv_channels, kernel=conv_kernel,
+                layers=conv_layers, dropout=head_dropout,
+            )
+        else:
+            raise ValueError(f"head_kind must be 'mlp' or 'conv', got {head_kind!r}")
+        self.head_kind = head_kind
 
         if self.freeze_encoder:
             for param in self.encoder.parameters():
@@ -785,6 +803,10 @@ def build_model(config) -> nn.Module:
             head_hidden=config.head_hidden,
             head_dropout=config.head_dropout,
             layer_aggregation=config.layer_aggregation,
+            head_kind=getattr(config, "head_kind", "mlp"),
+            conv_channels=getattr(config, "conv_channels", 64),
+            conv_kernel=getattr(config, "conv_kernel", 5),
+            conv_layers=getattr(config, "conv_layers", 2),
         )
     if kind == "lfcc":
         return LFCCLocalizer(

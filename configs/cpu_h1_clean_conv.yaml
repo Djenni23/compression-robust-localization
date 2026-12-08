@@ -1,0 +1,67 @@
+# The WavLM arm, with temporal context added to the head.
+#
+# Why this config exists. Section 5 of the paper reports that the WavLM localizer emits
+# roughly eleven predicted segments per true edited region, on clean audio as much as
+# compressed, and argues that temporal coherence rather than channel robustness is the
+# binding constraint. That was an interpretation, not a measurement. This config tests it.
+#
+# It also closes a confound in the classical-baseline comparison. The LFCC baseline's head
+# is two convolutions with kernel 5, so each prediction sees 9 frames (180 ms); the WavLM
+# arm's head is a per-frame MLP. If the baseline wins, the cause could be the features or
+# the context. Three configs separate them:
+#
+#   cpu_h1_clean.yaml            WavLM  + per-frame MLP      features: WavLM   context: no
+#   cpu_h1_clean_conv.yaml       WavLM  + conv head          features: WavLM   context: yes
+#   cpu_b0_lfcc.yaml             LFCC   + conv head          features: LFCC    context: yes
+#   cpu_b0_lfcc_nocontext.yaml   LFCC   + per-frame MLP      features: LFCC    context: no
+#
+# That is a 2x2: features crossed with context, everything else held fixed. Reading the
+# four together says which factor matters, which neither pair alone can.
+#
+# Identical to configs/cpu_h1_clean.yaml except `name` and the head: same encoder, same
+# freezing, same data, same schedule, same threshold procedure.
+#
+#   python -m src.train --config configs/cpu_h1_clean_conv.yaml --seed 0
+#   python -m src.evaluate --run results/runs/cpu_h1_clean_conv_seed0 --split test \
+#       --confirm-test --max-files 250
+
+name: cpu_h1_clean_conv
+seed: 0
+
+data:
+  csv: data/PartialEdit/PartialEdit_E1E2.csv
+  dataset_root: data/PartialEdit
+  subsets: [E1]
+  speaker_lists: data/PartialEdit/spk
+  max_files: 9000
+  split_seed: 0
+  label_mode: overlap
+
+model:
+  kind: wavlm
+  encoder: microsoft/wavlm-base-plus
+  freeze_encoder: true
+  head_kind: conv          # the only change against cpu_h1_clean.yaml
+  conv_channels: 64
+  conv_kernel: 5
+  conv_layers: 2
+  head_dropout: 0.1
+  layer_aggregation: last
+
+training:
+  n_frames: 100
+  batch_size: 16
+  epochs: 25
+  lr: 0.001
+  weight_decay: 0.0
+  codec_pool: null
+  resample_per_epoch: false
+  cache_features: true
+  max_cache_gb: 6.0
+  early_stopping_patience: 6
+  pos_weight: null
+
+eval:
+  threshold_criterion: f1
+  threshold_condition: clean
+  dev_max_files: 80

@@ -1,0 +1,21 @@
+{
+  "python": "3.12.2",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "torch": "2.15.0+cpu",
+  "transformers": "5.24.1",
+  "numpy": "2.5.5",
+  "soundfile": "0.14.0",
+  "cuda_available": false,
+  "device_name": "cpu",
+  "ffmpeg": "ffmpeg version 9.0.2-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+  "codec_conditions_available": {
+    "clean": true,
+    "opus_12k": true,
+    "opus_24k": true,
+    "mp3_32k": true,
+    "mp3_64k": true,
+    "opus_6k": true,
+    "amrnb_12k2": true
+  },
+  "git_commit": "19e33c47e8e93d23eea4fdc14c59482c67681a88"
+}
