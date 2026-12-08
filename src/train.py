@@ -61,7 +61,7 @@ from src.data import (
     split_by_speaker_lists,
 )
 from src.evaluate import THRESHOLD_CRITERIA, aggregate, score_dataset, select_threshold
-from src.models import WavLMLocalizer, masked_bce_loss
+from src.models import WavLMLocalizer, build_model, masked_bce_loss
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNS_DIR = ROOT / "results" / "runs"
@@ -95,11 +95,19 @@ class DataConfig:
 
 @dataclass
 class ModelConfig:
+    # "wavlm" is the proposed method; "lfcc" is the classical baseline the protocol
+    # asks for (LFCC features + a small CNN), which shares no component with WavLM.
+    kind: str = "wavlm"
     encoder: str = "microsoft/wavlm-base-plus"
     freeze_encoder: bool = True
     head_hidden: int = 0
     head_dropout: float = 0.0
     layer_aggregation: str = "last"
+    # Used only when kind == "lfcc".
+    lfcc_n_ceps: int = 20
+    conv_channels: int = 64
+    conv_kernel: int = 5
+    conv_layers: int = 2
 
 
 @dataclass
@@ -445,21 +453,13 @@ def build_splits(config: ExperimentConfig) -> Tuple[Dict[str, List[Utterance]], 
 # training
 # ===========================================================================
 
-def _encode(model: WavLMLocalizer, waveform: torch.Tensor) -> torch.Tensor:
-    """Frozen encoder features for a batch, with no gradient graph.
+def _encode(model, waveform: torch.Tensor) -> torch.Tensor:
+    """Frozen front-end features for a batch, with no gradient graph.
 
-    Only valid for ``layer_aggregation="last"``. The weighted variant combines the layer
-    stack with trainable weights, so its output cannot be cached without storing every
-    layer, and caching is disabled for it instead; this function refuses that case rather
-    than returning something that merely has the right shape.
+    Delegates to the model, so the same loop drives the WavLM localizer and the LFCC
+    baseline without knowing which one it holds.
     """
-    if model.layer_aggregation != "last":
-        raise AssertionError(
-            "_encode is only for layer_aggregation='last'; the weighted path must go "
-            "through model(waveform) so its layer weights receive gradients"
-        )
-    with torch.no_grad():
-        return model.encoder(waveform).last_hidden_state
+    return model.encode_frames(waveform)
 
 
 def train(
@@ -530,13 +530,7 @@ def train(
     log({"event": "class_balance", **crop_stats, "pos_weight": pos_weight})
 
     # ---- model ---------------------------------------------------------
-    model = WavLMLocalizer(
-        encoder_name=config.model.encoder,
-        freeze_encoder=config.model.freeze_encoder,
-        head_hidden=config.model.head_hidden,
-        head_dropout=config.model.head_dropout,
-        layer_aggregation=config.model.layer_aggregation,
-    ).to(torch_device)
+    model = build_model(config.model).to(torch_device)
     counts = model.count_parameters()
     print(f"parameters : {counts['total']:,} total, {counts['trainable']:,} trainable")
     log({"event": "model", **counts, "device": str(torch_device)})

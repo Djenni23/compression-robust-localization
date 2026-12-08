@@ -52,6 +52,7 @@ all, it is a noisy feature extractor.
 from __future__ import annotations
 
 import contextlib
+import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import torch
@@ -439,6 +440,27 @@ class WavLMLocalizer(nn.Module):
 
         return {"logits": logits, "frame_mask": frame_mask, "frame_lengths": lengths}
 
+    def encode_frames(
+        self,
+        waveform: torch.Tensor,
+        attention_mask: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
+        """Frozen encoder features, ``(batch, frames, dim)``, with no gradient graph.
+
+        Only valid for ``layer_aggregation="last"``: the weighted variant combines the
+        whole layer stack with trainable weights, so its output cannot be cached without
+        storing every layer. This refuses that case rather than returning something that
+        merely has the right shape. Both localizers expose this method, which is what lets
+        the training loop cache features without knowing which model it holds.
+        """
+        if self.layer_aggregation != "last":
+            raise AssertionError(
+                "encode_frames is only for layer_aggregation='last'; the weighted path "
+                "must go through model(waveform) so its layer weights receive gradients"
+            )
+        with torch.no_grad():
+            return self.encoder(waveform, attention_mask=attention_mask).last_hidden_state
+
     @torch.no_grad()
     def predict_scores(
         self,
@@ -459,6 +481,320 @@ class WavLMLocalizer(nn.Module):
             self.train(was_training)
         return out
 
+
+
+# ===========================================================================
+# classical baseline: LFCC + small CNN
+# ===========================================================================
+#
+# The protocol asks for a comparison against "at least one simple/classical model".
+# Frozen WavLM plus a linear head would be a poor choice for that role: it shares the
+# foundation model with the proposed method, so it measures the head, not the encoder.
+# LFCC features with a small convolutional classifier is the standard classical baseline
+# in the spoofing literature and shares no component with WavLM, so the comparison
+# actually tests whether the pretrained encoder is doing the work.
+#
+# The frame grid is the point on which this comparison stands or falls. Framing the
+# waveform with a 400-sample window and a 320-sample hop reproduces the WavLM frame count
+# exactly, for every input length -- the cascade of convolutions with total stride 320 and
+# receptive field 400 has output length floor((n - 400)/320) + 1, which is the same
+# formula. ``tests/test_models.py`` checks the two against each other over a range of
+# lengths. Because the grids coincide, the labels, crops, metrics and threshold procedure
+# are reused unchanged and nothing has to be resampled.
+
+
+def _linear_triangular_filterbank(
+    n_filters: int = 20,
+    n_fft: int = 512,
+    sample_rate: int = SAMPLE_RATE,
+) -> torch.Tensor:
+    """Triangular filters evenly spaced on a **linear** frequency axis.
+
+    This is what makes the feature LFCC rather than MFCC. A mel scale compresses high
+    frequencies, which is appropriate for speech content but not here: codec artefacts and
+    editing seams are not distributed like phonetic information, and the spoofing
+    literature finds linear spacing to work better for this family of tasks.
+    """
+    n_bins = n_fft // 2 + 1
+    edges = torch.linspace(0.0, sample_rate / 2.0, n_filters + 2)
+    bins = torch.floor((n_fft + 1) * edges / sample_rate).long().clamp(0, n_bins - 1)
+    fb = torch.zeros(n_filters, n_bins)
+    for m in range(1, n_filters + 1):
+        left, centre, right = int(bins[m - 1]), int(bins[m]), int(bins[m + 1])
+        if centre == left:
+            centre = left + 1
+        if right <= centre:
+            right = centre + 1
+        if right > n_bins - 1:
+            right = n_bins - 1
+        if centre >= right or centre <= left:
+            continue
+        rise = torch.arange(left, centre, dtype=torch.float32)
+        fb[m - 1, left:centre] = (rise - left) / float(centre - left)
+        fall = torch.arange(centre, right, dtype=torch.float32)
+        fb[m - 1, centre:right] = 1.0 - (fall - centre) / float(right - centre)
+    return fb
+
+
+def _dct_matrix(n_out: int, n_in: int) -> torch.Tensor:
+    """Orthonormal DCT-II matrix, shape ``(n_out, n_in)``."""
+    n = torch.arange(n_in, dtype=torch.float32)
+    k = torch.arange(n_out, dtype=torch.float32).unsqueeze(1)
+    m = torch.cos(math.pi / n_in * (n + 0.5) * k)
+    m = m * math.sqrt(2.0 / n_in)
+    m[0] = m[0] / math.sqrt(2.0)
+    return m
+
+
+def _deltas(x: torch.Tensor, width: int = 2) -> torch.Tensor:
+    """Regression deltas along the frame axis of ``(batch, frames, dim)``.
+
+    Edges are handled by replicating the first and last frame, so the output has exactly
+    as many frames as the input and the grid is preserved.
+    """
+    if x.shape[1] == 1:
+        return torch.zeros_like(x)
+    padded = F.pad(x.transpose(1, 2), (width, width), mode="replicate").transpose(1, 2)
+    out = torch.zeros_like(x)
+    denominator = 2.0 * sum(n * n for n in range(1, width + 1))
+    for n in range(1, width + 1):
+        ahead = padded[:, width + n: width + n + x.shape[1], :]
+        behind = padded[:, width - n: width - n + x.shape[1], :]
+        out = out + n * (ahead - behind)
+    return out / denominator
+
+
+class LFCCFrontEnd(nn.Module):
+    """Linear-frequency cepstral coefficients on the project's 20 ms frame grid.
+
+    Deterministic and parameter-free: it is a fixed feature extractor, so it can be
+    cached exactly like the frozen WavLM encoder and costs nothing to train.
+
+    Output is ``(batch, frames, 3 * n_ceps)``: the cepstra plus their first and second
+    time derivatives, which is the usual LFCC-60 configuration.
+    """
+
+    def __init__(
+        self,
+        n_ceps: int = 20,
+        n_filters: int = 20,
+        n_fft: int = 512,
+        window: int = 400,
+        hop: int = SAMPLES_PER_LABEL_FRAME,
+        sample_rate: int = SAMPLE_RATE,
+        deltas: bool = True,
+        cmvn: bool = True,
+    ) -> None:
+        super().__init__()
+        if window != receptive_field() or hop != total_stride():
+            # Not fatal, but it breaks the equality the comparison relies on.
+            raise ValueError(
+                f"window={window}, hop={hop} would not reproduce the encoder frame grid "
+                f"(expected window={receptive_field()}, hop={total_stride()})"
+            )
+        self.n_ceps = int(n_ceps)
+        self.n_fft = int(n_fft)
+        self.window_size = int(window)
+        self.hop = int(hop)
+        self.use_deltas = bool(deltas)
+        self.cmvn = bool(cmvn)
+        self.output_dim = self.n_ceps * (3 if deltas else 1)
+
+        self.register_buffer("window", torch.hamming_window(window), persistent=False)
+        self.register_buffer(
+            "filterbank", _linear_triangular_filterbank(n_filters, n_fft, sample_rate),
+            persistent=False,
+        )
+        self.register_buffer("dct", _dct_matrix(n_ceps, n_filters), persistent=False)
+
+    def num_frames(self, n_samples: int) -> int:
+        if n_samples < self.window_size:
+            return 0
+        return (n_samples - self.window_size) // self.hop + 1
+
+    def forward(self, waveform: torch.Tensor) -> torch.Tensor:
+        if waveform.dim() != 2:
+            raise ValueError(f"waveform must be (batch, samples), got {tuple(waveform.shape)}")
+        n_frames = self.num_frames(waveform.shape[1])
+        if n_frames <= 0:
+            return waveform.new_zeros((waveform.shape[0], 0, self.output_dim))
+
+        frames = waveform.unfold(1, self.window_size, self.hop)      # (B, T, 400)
+        frames = frames * self.window
+        spectrum = torch.fft.rfft(frames, n=self.n_fft, dim=-1)
+        power = spectrum.real.pow(2) + spectrum.imag.pow(2)          # (B, T, bins)
+        energies = torch.matmul(power, self.filterbank.t())          # (B, T, filters)
+        log_energies = torch.log(energies + 1e-10)
+        cepstra = torch.matmul(log_energies, self.dct.t())           # (B, T, n_ceps)
+
+        if self.use_deltas:
+            d1 = _deltas(cepstra)
+            d2 = _deltas(d1)
+            cepstra = torch.cat([cepstra, d1, d2], dim=-1)
+
+        if self.cmvn:
+            # Per utterance, which is what a deployed system could also do. It removes a
+            # constant channel offset, so it does *not* hand the model the codec identity.
+            mean = cepstra.mean(dim=1, keepdim=True)
+            std = cepstra.std(dim=1, keepdim=True).clamp_min(1e-5)
+            cepstra = (cepstra - mean) / std
+
+        return cepstra
+
+
+class ConvFrameHead(nn.Module):
+    """Small 1-D CNN over the frame axis, then a per-frame linear classifier.
+
+    The convolutions give the classical baseline the temporal context that a transformer
+    gets from self-attention, without which the comparison would be unfair in the other
+    direction. ``padding = kernel // 2`` with an odd kernel preserves the frame count, so
+    the output grid still matches the labels.
+    """
+
+    def __init__(
+        self,
+        input_dim: int,
+        channels: int = 64,
+        kernel: int = 5,
+        layers: int = 2,
+        dropout: float = 0.0,
+    ) -> None:
+        super().__init__()
+        if kernel % 2 == 0:
+            raise ValueError(f"kernel must be odd to preserve the frame count, got {kernel}")
+        self.input_dim = int(input_dim)
+        blocks: List[nn.Module] = []
+        in_channels = int(input_dim)
+        for _ in range(max(1, int(layers))):
+            blocks.append(nn.Conv1d(in_channels, channels, kernel, padding=kernel // 2))
+            blocks.append(nn.GELU())
+            if dropout > 0:
+                blocks.append(nn.Dropout(dropout))
+            in_channels = channels
+        self.conv = nn.Sequential(*blocks)
+        self.classifier = nn.Linear(in_channels, 1)
+
+    def forward(self, features: torch.Tensor) -> torch.Tensor:
+        x = self.conv(features.transpose(1, 2)).transpose(1, 2)
+        return self.classifier(x).squeeze(-1)
+
+
+class LFCCLocalizer(nn.Module):
+    """The classical baseline: fixed LFCC features plus a small CNN frame classifier.
+
+    Deliberately mirrors :class:`WavLMLocalizer`'s interface -- ``encoder``, ``head``,
+    ``forward`` returning ``logits``/``frame_mask``/``frame_lengths``, ``encode_frames``
+    and ``count_parameters`` -- so the training loop, the evaluation path and the metrics
+    are shared rather than reimplemented. Only the model differs between the two arms.
+    """
+
+    def __init__(
+        self,
+        n_ceps: int = 20,
+        channels: int = 64,
+        kernel: int = 5,
+        conv_layers: int = 2,
+        head_dropout: float = 0.0,
+        deltas: bool = True,
+    ) -> None:
+        super().__init__()
+        self.encoder = LFCCFrontEnd(n_ceps=n_ceps, deltas=deltas)
+        self.hidden_size = self.encoder.output_dim
+        self.head = ConvFrameHead(
+            self.encoder.output_dim, channels=channels, kernel=kernel,
+            layers=conv_layers, dropout=head_dropout,
+        )
+        # The front end has no parameters, so it is frozen by construction. These two
+        # attributes exist because the training loop reads them to decide whether feature
+        # caching is safe; for this model it always is.
+        self.freeze_encoder = True
+        self.layer_aggregation = "last"
+        self.layer_weights = None
+        self.encoder_name = "lfcc"
+
+    def encode_frames(
+        self,
+        waveform: torch.Tensor,
+        attention_mask: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
+        with torch.no_grad():
+            return self.encoder(waveform)
+
+    def forward(
+        self,
+        waveform: torch.Tensor,
+        attention_mask: Optional[torch.Tensor] = None,
+    ) -> Dict[str, torch.Tensor]:
+        if waveform.dim() != 2:
+            raise ValueError(f"waveform must be (batch, samples), got {tuple(waveform.shape)}")
+        features = self.encode_frames(waveform)
+        logits = self.head(features)
+        n_frames = logits.shape[1]
+
+        if attention_mask is None:
+            lengths = torch.full(
+                (waveform.shape[0],), n_frames, dtype=torch.long, device=logits.device
+            )
+            frame_mask = torch.ones_like(logits)
+        else:
+            sample_lengths = attention_mask.sum(dim=-1).tolist()
+            lengths_list = [min(self.encoder.num_frames(int(n)), n_frames)
+                            for n in sample_lengths]
+            lengths = torch.as_tensor(lengths_list, dtype=torch.long, device=logits.device)
+            frame_mask = frame_mask_from_lengths(
+                lengths_list, n_frames, device=logits.device, dtype=logits.dtype
+            )
+        return {"logits": logits, "frame_mask": frame_mask, "frame_lengths": lengths}
+
+    @torch.no_grad()
+    def predict_scores(
+        self,
+        waveform: torch.Tensor,
+        attention_mask: Optional[torch.Tensor] = None,
+    ) -> Dict[str, torch.Tensor]:
+        was_training = self.training
+        self.eval()
+        try:
+            out = self.forward(waveform, attention_mask)
+            out["scores"] = torch.sigmoid(out["logits"])
+        finally:
+            self.train(was_training)
+        return out
+
+    def count_parameters(self) -> Dict[str, int]:
+        total = sum(p.numel() for p in self.parameters())
+        trainable = sum(p.numel() for p in self.parameters() if p.requires_grad)
+        return {"total": total, "trainable": trainable, "frozen": total - trainable}
+
+
+# ===========================================================================
+# model factory
+# ===========================================================================
+
+def build_model(config) -> nn.Module:
+    """Build the localizer named by a ``ModelConfig``.
+
+    One factory used by both ``src.train`` and ``src.evaluate``, so a run can never be
+    trained as one model and scored as another.
+    """
+    kind = getattr(config, "kind", "wavlm")
+    if kind == "wavlm":
+        return WavLMLocalizer(
+            encoder_name=config.encoder,
+            freeze_encoder=config.freeze_encoder,
+            head_hidden=config.head_hidden,
+            head_dropout=config.head_dropout,
+            layer_aggregation=config.layer_aggregation,
+        )
+    if kind == "lfcc":
+        return LFCCLocalizer(
+            n_ceps=getattr(config, "lfcc_n_ceps", 20),
+            channels=getattr(config, "conv_channels", 64),
+            kernel=getattr(config, "conv_kernel", 5),
+            conv_layers=getattr(config, "conv_layers", 2),
+            head_dropout=config.head_dropout,
+        )
+    raise ValueError(f"unknown model.kind {kind!r}; expected 'wavlm' or 'lfcc'")
 
 # ===========================================================================
 # loss

@@ -1,0 +1,69 @@
+# Classical baseline, CPU-scale pilot: LFCC features + a small CNN frame classifier.
+#
+# This is the "at least one simple/classical model" the protocol requires. It shares no
+# component with the proposed method: no WavLM, no pretraining, no self-supervision --
+# only a fixed signal-processing front end and ~40k trainable parameters.
+#
+# Why LFCC rather than "frozen WavLM + a linear head". A linear probe on WavLM features
+# would measure the head while keeping the foundation model, so it could not answer the
+# question the comparison exists to answer: is the pretrained encoder doing the work?
+# LFCC + CNN can answer it, because it removes WavLM entirely.
+#
+# What is held identical to configs/cpu_h1_clean.yaml, so the comparison is like for like:
+#   data section          byte-for-byte the same (same subset, same 9000 files, same
+#                         split_seed, so both models see exactly the same utterances)
+#   training section      same crop length, epochs, lr, early stopping, class weighting
+#   eval section          same threshold criterion, condition and dev budget
+#   frame grid            identical by construction: a 400-sample window with a
+#                         320-sample hop reproduces WavLM's frame count for every input
+#                         length, so the labels are reused unchanged and nothing is
+#                         resampled (tests/test_models.py checks this over a range)
+#
+# Only the `model` block differs.
+#
+#   python -m src.train --config configs/cpu_b0_lfcc.yaml --seed 0
+#   python -m src.evaluate --run results/runs/cpu_b0_lfcc_seed0 --split test \
+#       --confirm-test --max-files 250
+
+name: cpu_b0_lfcc
+seed: 0
+
+data:
+  csv: data/PartialEdit/PartialEdit_E1E2.csv
+  dataset_root: data/PartialEdit
+  subsets: [E1]
+  speaker_lists: data/PartialEdit/spk
+  max_files: 9000
+  split_seed: 0
+  label_mode: overlap
+
+model:
+  kind: lfcc
+  # 20 cepstral coefficients plus deltas and delta-deltas = 60 dimensions, which is the
+  # usual LFCC-60 configuration in the spoofing literature.
+  lfcc_n_ceps: 20
+  # Two 1-D convolutions give the classifier the temporal context a transformer gets
+  # from self-attention. Without them the comparison would be unfair in the other
+  # direction: a per-frame classifier with no context against an attention model.
+  conv_channels: 64
+  conv_kernel: 5
+  conv_layers: 2
+  head_dropout: 0.1
+
+training:
+  n_frames: 100
+  batch_size: 16
+  epochs: 25
+  lr: 0.001
+  weight_decay: 0.0
+  codec_pool: null       # clean training, exactly like the H1 arm
+  resample_per_epoch: false
+  cache_features: true
+  max_cache_gb: 6.0
+  early_stopping_patience: 6
+  pos_weight: null
+
+eval:
+  threshold_criterion: f1
+  threshold_condition: clean
+  dev_max_files: 80

@@ -7,7 +7,9 @@ different convolution stack.
 """
 
 import pytest
+import torch
 
+from src import models
 from src.models import (
     CONV_KERNELS,
     CONV_STRIDES,
@@ -289,3 +291,101 @@ def test_positive_class_weight_balances_the_classes():
     # No positives at all: return 1.0 rather than dividing by zero, so that a degenerate
     # split fails visibly later instead of producing inf here.
     assert positive_class_weight(0, 100) == 1.0
+
+
+# ===========================================================================
+# classical baseline: LFCC + small CNN
+# ===========================================================================
+
+def test_lfcc_frame_grid_matches_the_wavlm_frame_grid_exactly():
+    """The whole baseline comparison rests on this equality.
+
+    If the two models produced different numbers of frames for the same audio, the
+    labels would have to be resampled for one of them and the comparison would no
+    longer be like for like. A 400-sample window with a 320-sample hop reproduces the
+    convolution cascade's output length for every input length.
+    """
+    front = models.LFCCFrontEnd()
+    mismatches = [
+        n for n in range(0, 80_000, 97)
+        if front.num_frames(n) != models.conv_output_length(n)
+    ]
+    assert mismatches == [], f"frame counts diverge at {mismatches[:5]}"
+
+
+def test_lfcc_localizer_emits_one_logit_per_label_frame():
+    model = models.LFCCLocalizer()
+    waveform = torch.randn(3, 16_000)
+    out = model(waveform)
+    assert out["logits"].shape == (3, models.conv_output_length(16_000))
+    assert out["frame_mask"].shape == out["logits"].shape
+    assert torch.equal(
+        out["frame_lengths"],
+        torch.full((3,), models.conv_output_length(16_000), dtype=torch.long),
+    )
+
+
+def test_lfcc_front_end_has_no_trainable_parameters():
+    """It is a fixed feature extractor, which is what makes caching it safe."""
+    front = models.LFCCFrontEnd()
+    assert sum(p.numel() for p in front.parameters()) == 0
+
+
+def test_lfcc_front_end_is_deterministic_in_train_and_eval_mode():
+    """Unlike WavLM, nothing here changes between modes - but assert it rather than
+    assume it, because that assumption is exactly what broke for WavLM."""
+    model = models.LFCCLocalizer()
+    waveform = torch.randn(2, 16_000)
+    model.train()
+    a = model.encode_frames(waveform)
+    model.eval()
+    b = model.encode_frames(waveform)
+    assert torch.allclose(a, b, atol=0, rtol=0)
+
+
+def test_lfcc_conv_head_preserves_the_frame_count():
+    head = models.ConvFrameHead(input_dim=60, channels=16, kernel=5, layers=2)
+    features = torch.randn(2, 37, 60)
+    assert head(features).shape == (2, 37)
+
+
+def test_conv_head_refuses_an_even_kernel_that_would_shift_the_grid():
+    with pytest.raises(ValueError, match="odd"):
+        models.ConvFrameHead(input_dim=60, kernel=4)
+
+
+def test_lfcc_front_end_refuses_a_window_or_hop_that_breaks_the_grid():
+    with pytest.raises(ValueError, match="frame grid"):
+        models.LFCCFrontEnd(window=512)
+    with pytest.raises(ValueError, match="frame grid"):
+        models.LFCCFrontEnd(hop=160)
+
+
+def test_lfcc_gradients_reach_the_head_and_nothing_else():
+    model = models.LFCCLocalizer()
+    out = model(torch.randn(2, 16_000))
+    out["logits"].sum().backward()
+    assert all(p.grad is not None for p in model.head.parameters())
+    assert all(not p.requires_grad for p in model.encoder.parameters())
+
+
+def test_build_model_returns_the_kind_the_config_names():
+    class Cfg:
+        kind = "lfcc"
+        encoder = "microsoft/wavlm-base-plus"
+        freeze_encoder = True
+        head_hidden = 0
+        head_dropout = 0.0
+        layer_aggregation = "last"
+
+    assert isinstance(models.build_model(Cfg()), models.LFCCLocalizer)
+    Cfg.kind = "nonsense"
+    with pytest.raises(ValueError, match="unknown model.kind"):
+        models.build_model(Cfg())
+
+
+def test_lfcc_deltas_preserve_frame_count_and_are_zero_on_a_constant_signal():
+    x = torch.ones(2, 11, 4)
+    d = models._deltas(x)
+    assert d.shape == x.shape
+    assert torch.allclose(d, torch.zeros_like(d), atol=1e-6)

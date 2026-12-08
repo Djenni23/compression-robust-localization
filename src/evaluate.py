@@ -417,15 +417,9 @@ def load_run(run_dir: str | Path, device: str = "auto"):
             "Re-run the training rather than evaluating at an arbitrary threshold."
         )
 
-    from src.models import WavLMLocalizer
+    from src.models import build_model
 
-    model = WavLMLocalizer(
-        encoder_name=config.model.encoder,
-        freeze_encoder=config.model.freeze_encoder,
-        head_hidden=config.model.head_hidden,
-        head_dropout=config.model.head_dropout,
-        layer_aggregation=config.model.layer_aggregation,
-    )
+    model = build_model(config.model)
     model.head.load_state_dict(checkpoint["head"])
     if checkpoint.get("layer_weights") is not None and model.layer_weights is not None:
         with torch.no_grad():
