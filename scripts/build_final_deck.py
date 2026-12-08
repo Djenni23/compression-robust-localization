@@ -1,4 +1,4 @@
-"""Rebuild the final presentation (16 slides) from this project's results.
+"""Rebuild the final presentation (18 slides) from this project's results.
 
     python scripts/build_final_deck.py --out paper/presentation.pptx         --figure results/figures/demo_h1.png
 
@@ -71,7 +71,7 @@ for i, (head, body, accent) in enumerate([
     tf = card_text(s, x, 2.3, cw, 2.75)
     write(tf, [(head, {"size": 15, "bold": True, "color": INK})], space_after=9)
     write(tf, [(body, {"size": 13.5})], first=False, space_after=0, line=1.3)
-footer(s, "2 / 16")
+footer(s, "2 / 18")
 notes(s, "Three steps. First, editors are good now - they change a few words and leave "
          "everything else authentic. Second, telling someone a file was edited does not "
          "help them; they need to know which part. Third, and this is the gap: all the "
@@ -104,7 +104,7 @@ write(tf, [("The PartialEdit corpus ships a condition labelled ", {}),
            ("first", {"italic": True}),
            (" kind. So the published robustness result does not answer the channel "
             "question — and I checked this rather than assuming it.", {})], line=1.35)
-footer(s, "3 / 16")
+footer(s, "3 / 18")
 notes(s, "This is the slide I would most expect a question on. PartialEdit has a condition "
          "called Codec and at first glance you would think the problem is solved. It is not "
          "the same thing. Theirs is Encodec running inside the editing pipeline - it is part "
@@ -143,7 +143,7 @@ for i, (label, body, fail) in enumerate([
           first=False, space_after=10, line=1.3)
     write(tf, [(fail, {"size": 12, "color": RGBColor(0x8D, 0x93, 0xA6)})],
           first=False, space_after=0, line=1.25)
-footer(s, "4 / 16", dark=True)
+footer(s, "4 / 18", dark=True)
 notes(s, "I want to be clear that both hypotheses, and both failure conditions, were "
          "written down before any result existed. That matters for the second half of this "
          "talk, because H2 failed exactly on the clause I wrote for it - the clean-audio "
@@ -183,7 +183,7 @@ for i, txt in enumerate([
 ]):
     tf = tb(s, L + i * 6.05, 5.05, 5.7, 1.3)
     write(tf, [(t, {**o, "size": 13.5}) for t, o in txt], line=1.3, space_after=0)
-footer(s, "5 / 16")
+footer(s, "5 / 18")
 notes(s, "Two details here that I would not have found by reading the documentation. The "
          "published format description says duration is the fourth field. It is the last "
          "field, and some rows have three regions instead of one, so a fixed index would "
@@ -222,7 +222,7 @@ write(tf, [("Also disabled explicitly: SpecAugment and LayerDrop, which are on b
            ("train()", MONO),
            (" is overridden so the encoder stays in eval mode.", {})],
       size=12.5, color=DIM, line=1.3, space_after=0)
-footer(s, "6 / 16")
+footer(s, "6 / 18")
 notes(s, "The 20 millisecond number is the reason this architecture was the right choice "
          "and not just a fashionable one. WavLM's stride is exactly 320 samples, which at "
          "16 kHz is exactly 20 milliseconds, which is exactly the annotation resolution. No "
@@ -279,7 +279,7 @@ write(tf, [("Measuring the shift is not enough: on a flat surface a correlation 
            ("beats zero-lag by a real margin", B),
            (". Without this, H1 would have been an artefact of my own pipeline rather than "
             "a property of compression.", {})], size=13.5, line=1.3, space_after=0)
-footer(s, "7 / 16")
+footer(s, "7 / 18")
 notes(s, "This is the single most important engineering decision in the project. If I "
          "compress the audio and keep the original labels, the codec's own delay shifts "
          "everything and my model learns to flag the wrong frames. I would then have "
@@ -339,7 +339,7 @@ write(tf, [("Two arms, one line of configuration apart: ", {"size": 12, "color":
            ("training.codec_pool", {**MONO, "size": 12, "color": DIM}),
            (". Everything else held fixed and diff-verified.", {"size": 12, "color": DIM})],
       line=1.25, space_after=0)
-footer(s, "8 / 16")
+footer(s, "8 / 18")
 notes(s, "Three design choices to defend here. One: two of the seven conditions are never "
          "trained on by anyone, so they test generalisation and not memorisation - and the "
          "loader raises an error if I ever accidentally put them in a training pool. Two: "
@@ -364,7 +364,7 @@ write(tf, [("frame F1, Opus 6 kbit/s", {"size": 12, "color": DIM})],
 write(tf, [("The true region (blue) does get high scores. So does much of the rest of the "
             "sentence — and more of it as the bitrate drops.", {"size": 13})],
       first=False, space_after=0, line=1.3)
-footer(s, "9 / 16")
+footer(s, "9 / 18")
 notes(s, "This is one real file from the test set, scored by the trained model with the "
          "frozen threshold. Look at the bottom curve in each block. The edited region at six "
          "seconds is genuinely elevated - the model is not wrong about it. But the curve "
@@ -411,7 +411,7 @@ for i, txt in enumerate([
 ]):
     tf = tb(s, L + i * 6.05, 5.72, 5.7, 1.0)
     write(tf, [(t, {**o, "size": 13}) for t, o in txt], line=1.3, space_after=0)
-footer(s, "10 / 16")
+footer(s, "10 / 18")
 notes(s, "Clean frame EER is 0.2101. Every compressed condition is worse, in every seed, "
          "and the size of the loss follows the bitrate inside each codec family - so this is "
          "not an artefact of one encoder, it tracks information thrown away. The two red bars "
@@ -447,7 +447,7 @@ write(tf, [("This matters for the remedy: the answer is calibration and score sm
             "not simply “train on more distortion”.",
             {"size": 12.5, "color": RGBColor(0x8D, 0x93, 0xA6)})],
       first=False, space_after=0, line=1.25)
-footer(s, "11 / 16", dark=True)
+footer(s, "11 / 18", dark=True)
 notes(s, "I had assumed H1 would fail the way you would guess - the codec smears the "
          "evidence and the model stops seeing the edit. That is not what happens. Recall "
          "goes up. Missed regions go down to zero. What collapses is precision. Compression "
@@ -490,7 +490,7 @@ for i, txt in enumerate([
 ]):
     tf = tb(s, L + i * 6.05, 4.85, 5.7, 1.4)
     write(tf, [(t, {**o, "size": 13}) for t, o in txt], line=1.3, space_after=0)
-footer(s, "12 / 16")
+footer(s, "12 / 18")
 notes(s, "Negative result, reported as one. Augmentation helps in exactly one place: the "
          "most violent condition, Opus at 6k, where all three seeds agree. Everywhere else "
          "it is noise or slightly harmful, and on clean audio it costs performance in every "
@@ -498,6 +498,127 @@ notes(s, "Negative result, reported as one. Augmentation helps in exactly one pl
          "thing I will not oversell: even the opus_6k win has a spread almost as large as "
          "its mean. With three seeds I can tell you the direction was consistent. I cannot "
          "tell you the size.")
+
+# ------------------------------------------------------- 13. baseline 2x2
+s = new_slide()
+eyebrow(s, "RESULT 3  \u00b7  AGAINST A CLASSICAL BASELINE")
+title(s, "The two model families rank in opposite orders", size=28, h=0.6)
+tf = tb(s, L, 1.52, W, 0.4)
+write(tf, [("LFCC + a small CNN: 40,000 parameters, no pretraining. Same frame grid, same "
+            "labels, same metrics, same frozen-threshold rule.", {"size": 13, "color": DIM})],
+      space_after=0)
+rows = [["Clean frame EER", "no context", "context (180 ms)", "context is worth"]]
+for name, a, b, gain, colour in [
+    ("WavLM features", "0.2101", "0.1893", "\u22120.0208  (3/3)", None),
+    ("LFCC features", "0.2343", "0.1484", "\u22120.0860  (3/3)", BLUE),
+]:
+    rows.append([
+        (name, {"bold": True, "color": INK}),
+        (a, {"bold": False}), (b, {"bold": False, "color": colour or BODY}),
+        (gain, {"color": colour or BODY, "bold": colour is not None}),
+    ])
+rows.append([
+    ("features are worth", {"bold": True, "color": INK}),
+    ("+0.0242  (0/3)", {"color": RED, "bold": True}),
+    ("\u22120.0410  (3/3)", {"color": BLUE, "bold": True}),
+    ("the ranking flips", {"color": DIM, "bold": False}),
+])
+table(s, L, 2.05, W, rows, col_w=[3.3, 2.9, 3.1, 3.53], size=12.5, row_h=0.38)
+card(s, L, 3.75, 5.75, 1.75, accent=RED)
+tf = card_text(s, L, 3.75, 5.75, 1.75)
+write(tf, [("ON CLEAN AUDIO, THE BASELINE WINS", {"font": MONO_FONT, "size": 10, "color": DIM})],
+      space_after=7)
+write(tf, [("0.1484 against 0.2101 \u2014 and on every other metric too. Taken alone this "
+            "says the foundation model is not earning its place.", {"size": 13})],
+      first=False, space_after=0, line=1.26)
+card(s, L + 6.05, 3.75, 5.7, 1.75, accent=BLUE)
+tf = card_text(s, L + 6.05, 3.75, 5.7, 1.75)
+write(tf, [("UNDER COMPRESSION, IT COLLAPSES", {"font": MONO_FONT, "size": 10, "color": DIM})],
+      space_after=7)
+write(tf, [("Worst case +0.3015 against +0.0280: ", {"size": 13}),
+           ("eleven times", {"size": 13, "bold": True, "color": BLUE}),
+           (" the loss. By MP3 at 64 kbit/s \u2014 the mildest condition \u2014 it is "
+            "already behind.", {"size": 13})],
+      first=False, space_after=0, line=1.26)
+hline(s, 5.72)
+tf = tb(s, L, 5.9, W, 0.8)
+write(tf, [("Why this justifies the whole question. ", B),
+           ("Every published localization result on this corpus is a clean-audio result. "
+            "The ordering those results induce between model families does not survive "
+            "the channel a real voice message passes through.", {})],
+      size=13.5, line=1.3, space_after=0)
+footer(s, "13 / 18")
+notes(s, "This is the result I would lead with. I did not use 'frozen WavLM plus a linear "
+         "head' as the baseline, because that varies the head and measures the head. I used "
+         "LFCC with a small CNN - no pretraining at all - because only a model without WavLM "
+         "can tell you whether WavLM is doing the work. On clean audio it beat my model on "
+         "every single metric, which was not what I expected. Then I found a confound I had "
+         "made myself: the baseline had 180 ms of context and my head had none. So I ran all "
+         "four cells. Context helps both families, and it helps the classical one four times "
+         "more, which means the ranking depends on context - an interaction, not a main "
+         "effect. But the robustness gap is a feature effect and it is huge. Eleven times "
+         "the degradation. A reader of the clean-only table would draw the opposite "
+         "conclusion from the one the compressed table supports.")
+
+# -------------------------------------------------------- 14. boundary / BAM
+s = new_slide()
+eyebrow(s, "RESULT 4  \u00b7  THE COMPETITIVE MODEL")
+title(s, "A boundary-aware mechanism adds nothing at this scale", size=28, h=0.6)
+card(s, L, 1.75, 5.75, 2.5, accent=BLUE)
+tf = card_text(s, L, 1.75, 5.75, 2.5)
+write(tf, [("WHAT BAM DOES, AND WHAT I BUILT", {"font": MONO_FONT, "size": 10, "color": DIM})],
+      space_after=8)
+write(tf, [("BAM predicts a boundary per frame and uses it to ", {"size": 13}),
+           ("gate message passing", {"size": 13, "bold": True, "color": INK}),
+           (" between neighbours, so information stops mixing across an edge. Their "
+            "network at 20 ms needs ~2.6 GB of activations and 1,600 ResNet passes per "
+            "step \u2014 a GPU workload.", {"size": 13})],
+      first=False, space_after=6, line=1.26)
+write(tf, [("I reimplemented the mechanism at CPU scale: same gating, same auxiliary "
+            "loss at 0.5, on my frozen encoder.", {"size": 13})],
+      first=False, space_after=0, line=1.26)
+rows = [["Clean audio, 3 seeds", "Frame EER", "Segments", "Boundary"]]
+for name, eer, segs, bnd, strong in [
+    ("WavLM + conv head", "0.1893", "1,690", "168.4 ms", False),
+    ("WavLM + boundary gate", "0.1929", "1,623", "176.5 ms", True),
+]:
+    rows.append([
+        (name, {"bold": strong, "color": INK if strong else BODY}),
+        (eer, {"bold": False}), (segs, {"bold": False}), (bnd, {"bold": False}),
+    ])
+table(s, L + 6.05, 1.75, 5.7, rows, col_w=[2.3, 1.2, 1.1, 1.1], size=12, row_h=0.38)
+tf = tb(s, L + 6.05, 3.05, 5.7, 1.3)
+write(tf, [("Paired by seed the gate costs ", {"size": 13}),
+           ("+0.0036 EER", {"size": 13, "bold": True, "color": RED}),
+           (" on clean audio (1 of 3 seeds improved) and +0.0034 at opus_6k (0 of 3). "
+            "Both differences are smaller than the seed spread.", {"size": 13})],
+      line=1.28, space_after=0)
+hline(s, 4.5)
+for i, txt in enumerate([
+    [("This is a substitute, not BAM. ", {"bold": True, "color": RED}),
+     ("Frozen WavLM-Base+ rather than fine-tuned Large, convolutions rather than graph "
+      "attention, 10\u2075 parameters rather than 10\u2077. No number from it may be "
+      "reported as a BAM result.", {})],
+    [("What it does support. ", {"bold": True, "color": BLUE}),
+     ("At this scale the gating adds nothing the convolution does not already give. "
+      "notebooks/kaggle_run_bam.py runs the real thing on a GPU \u2014 written, pinned "
+      "to their commit, never executed.", {})],
+]):
+    tf = tb(s, L + i * 6.05, 4.7, 5.7, 1.5)
+    write(tf, [(x, {**o, "size": 13}) for x, o in txt], line=1.3, space_after=0)
+footer(s, "14 / 18")
+notes(s, "The protocol asks for a recent competitive model and names BAM. I want to be "
+         "exact about what I did and did not do. I read their code at a pinned commit, I "
+         "measured what running it at 20 ms would cost, and it is a GPU workload - about "
+         "2.6 gigabytes of activations per step. So I did what the course allows: a lighter "
+         "substitute. I took their actual mechanism, the boundary-gated message passing and "
+         "the auxiliary loss at weight 0.5, and put it on my frozen encoder. The answer is "
+         "that it adds nothing here. It emits the fewest segments of any arm, but only four "
+         "percent fewer than a plain convolution, and it is slightly worse on EER. I am not "
+         "claiming this refutes BAM. I am claiming that at this scale the convolution "
+         "already provides what the gate was meant to provide. The Kaggle script is in the "
+         "repository so the real comparison can be run; it has never been executed and it "
+         "says so at the top.")
 
 # -------------------------------------------------------- 13. fragmentation
 s = new_slide()
@@ -533,11 +654,11 @@ hline(s, 4.95)
 tf = tb(s, L, 5.15, W, 1.2)
 write(tf, [("Scale of the two problems. ", B),
            ("Compression moves frame EER by 0.003 to 0.028. Fragmentation is present on "
-            "clean audio at first order. Temporal coherence — median filtering as a "
-            "baseline, a CRF or a segment-level objective properly — comes before any "
-            "further channel-robustness work.", {})],
+            "clean audio at first order. Slide 13 is the first evidence on the fix: "
+            "180 ms of context nearly halves it, to 1,690 segments — still six times "
+            "the 263 real regions.", {})],
       size=13.5, line=1.3, space_after=0)
-footer(s, "13 / 16")
+footer(s, "15 / 18")
 notes(s, "This is the thing I would put first if I were starting again. Eleven predicted "
          "fragments for every real region, and they sit inside the true span rather than "
          "covering it. Compression changes EER in the third decimal place; this is a "
@@ -582,7 +703,7 @@ tf = tb(s, L, 5.35, W, 0.8)
 write(tf, [("A speaker-disjoint protocol is only as good as the sampling that feeds it "
             "— and that failure was completely silent.", {})],
       size=14, line=1.3, space_after=0)
-footer(s, "14 / 16")
+footer(s, "16 / 18")
 notes(s, "I want to show you this rather than hide it. I had a full set of results, tables "
          "written, and then noticed that my 250-file test sample was taking the first 250 "
          "rows of a file list that happens to be sorted by speaker. So I was reporting a "
@@ -615,7 +736,7 @@ for x, y, head, body in specs:
     tf = card_text(s, x, y, 5.75, 1.6)
     write(tf, [(head, {"size": 14.5, "bold": True, "color": INK})], space_after=6)
     write(tf, [(body, {"size": 12.5})], first=False, space_after=0, line=1.25)
-footer(s, "15 / 16")
+footer(s, "17 / 18")
 notes(s, "I would rather put these up myself than have them come out in questions. The "
          "honest summary of H2 is: if codec augmentation helps this task, it helps by less "
          "than this experiment can resolve. And two of my own metrics mislead in a specific "
@@ -656,7 +777,7 @@ write(tf, [("1. ", {"bold": True, "color": PAPER}),
            ("Unfreeze the top encoder layers, to test whether H2 failed for lack of "
             "capacity rather than lack of signal.", {"color": PALE})],
       first=False, size=14, line=1.3, space_after=0)
-footer(s, "16 / 16  ·  283 tests  ·  3 seeds  ·  every number traceable to a run directory",
+footer(s, "18 / 18  ·  307 tests  ·  3 seeds  ·  every number traceable to a run directory",
        dark=True)
 notes(s, "To close. The contribution is a question that had not been asked cleanly, a "
          "pipeline that answers it without corrupting its own labels, and two results - one "

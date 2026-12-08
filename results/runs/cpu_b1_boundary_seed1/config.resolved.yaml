@@ -1,0 +1,44 @@
+name: cpu_b1_boundary
+data:
+  csv: data/PartialEdit/PartialEdit_E1E2.csv
+  dataset_root: data/PartialEdit
+  subsets:
+  - E1
+  speaker_lists: data/PartialEdit/spk
+  split_fractions:
+  - 0.8
+  - 0.1
+  - 0.1
+  split_seed: 0
+  label_mode: overlap
+  max_files: 9000
+  precomputed_root: null
+seed: 1
+model:
+  kind: wavlm
+  encoder: microsoft/wavlm-base-plus
+  freeze_encoder: true
+  head_hidden: 0
+  head_dropout: 0.1
+  layer_aggregation: last
+  head_kind: boundary
+  lfcc_n_ceps: 20
+  conv_channels: 64
+  conv_kernel: 5
+  conv_layers: 2
+training:
+  n_frames: 100
+  batch_size: 16
+  epochs: 25
+  lr: 0.001
+  weight_decay: 0.0
+  codec_pool: null
+  resample_per_epoch: false
+  cache_features: true
+  max_cache_gb: 6.0
+  early_stopping_patience: 6
+  pos_weight: null
+eval:
+  threshold_criterion: f1
+  threshold_condition: clean
+  dev_max_files: 80

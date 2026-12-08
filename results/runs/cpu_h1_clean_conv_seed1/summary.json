@@ -1,0 +1,76 @@
+{
+  "run_id": "cpu_h1_clean_conv_seed1",
+  "best_epoch": 3,
+  "epochs_run": 10,
+  "threshold": 0.6915897327310899,
+  "threshold_info": {
+    "threshold": 0.6915897327310899,
+    "criterion": "f1",
+    "dev_frame_eer": 0.1497497929131727,
+    "dev_eer_threshold": 0.6166847348213196,
+    "dev_frame_f1_micro": 0.7395021372894142,
+    "dev_frame_iou": 0.5866746459206065
+  },
+  "dev": {
+    "n_files": 80,
+    "n_frames": 15202,
+    "positive_rate": 0.24082357584528352,
+    "threshold": 0.6915897327310899,
+    "frame_eer": 0.1497497929131727,
+    "frame_f1_micro": 0.7395021372894142,
+    "frame_f1_macro": 0.7239295949276345,
+    "frame_precision": 0.6850687165152574,
+    "frame_recall": 0.8033324228352909,
+    "frame_iou": 0.5866746459206065,
+    "segment_iou_mean": 0.6164208900177685,
+    "boundary_error_ms": 190.2469135802469,
+    "start_error_ms": 172.09876543209876,
+    "end_error_ms": 208.39506172839506,
+    "start_bias_ms": 130.12345679012347,
+    "end_bias_ms": -163.9506172839506,
+    "n_true_segments": 81,
+    "n_pred_segments": 332,
+    "n_matched": 81,
+    "n_missed": 0,
+    "n_false_alarm": 251,
+    "files_with_no_prediction": 0
+  },
+  "pos_weight": 2.8384032242587085,
+  "crop_stats": {
+    "positive_rate": 0.260525,
+    "pos_weight": 2.8384032242587085,
+    "n_crops": 400,
+    "empty_crops": 0.1275
+  },
+  "parameters": {
+    "total": 94648369,
+    "trainable": 266433,
+    "frozen": 94381936,
+    "head": 266433
+  },
+  "n_train_crops": 1671,
+  "n_train_dropped": 22,
+  "n_dev_files": 80,
+  "wall_seconds": 564.5,
+  "environment": {
+    "python": "3.12.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.24.1",
+    "numpy": "2.5.5",
+    "soundfile": "0.14.0",
+    "cuda_available": false,
+    "device_name": "cpu",
+    "ffmpeg": "ffmpeg version 9.0.2-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+    "codec_conditions_available": {
+      "clean": true,
+      "opus_12k": true,
+      "opus_24k": true,
+      "mp3_32k": true,
+      "mp3_64k": true,
+      "opus_6k": true,
+      "amrnb_12k2": true
+    },
+    "git_commit": "ef07dd99a64e4b4bc803cdfd616bc067b8845c53"
+  }
+}

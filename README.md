@@ -72,18 +72,19 @@ by `scripts/aggregate_seeds.py`, and the write-up is [`paper/paper.md`](paper/pa
 | Localizer (frozen WavLM + frame head), loss, codec augmentation | **done**, see `results/model_check.txt` |
 | PartialEdit data | **downloaded and verified locally**: 42,471 E1 rows, 109 speakers, 0 missing, 0 unparsable, 0 duration mismatches |
 | Data loader, frame-label derivation, speaker-disjoint splits | **done and corrected against the real CSV**, 61 unit tests |
-| Training loop, evaluation, experiment configs | **done**, 6 real runs completed on CPU |
+| Training loop, evaluation, experiment configs | **done**, 18 real runs completed on CPU (5 arms x 3 seeds, plus the augmented arm) |
 | Precomputed compressed pool | **done**, resumable, validates its own earlier output |
 | H1: degradation under compression | **supported**, 3 seeds × 7 conditions, see `results/paper_tables.md` |
 | H2: codec augmentation recovers it | **rejected**, 3 seeds, paired ablation, see `results/paper_tables.md` |
 | Demo figure for the final presentation | **done**, see `results/figures/demo_h1.png` |
-| Written paper | **done**, `paper/paper.md` (source), `paper/paper.docx` (editable Word, 14 pages), `paper/paper.pdf` |
-| Final presentation | **done**, `paper/presentation.pptx` (16 slides, speaker notes on every slide), `paper/presentation.pdf` |
+| Written paper | **done**, `paper/paper.md` (source), `paper/paper.docx` (editable Word, 15 pages of body), `paper/paper.pdf` |
+| Final presentation | **done**, `paper/presentation.pptx` (18 slides, speaker notes on every slide), `paper/presentation.pdf` |
+| Intermediate presentation | **done**, `paper/presentation_intermediate.pptx` (10 slides), `.pdf` |
+| Classical baseline (LFCC + CNN) | **done**, and the 2x2 that separates features from context, see `results/model_comparison.md` |
 | PartialEdit paper read and positioned against | notes taken, **numbers still to confirm against the published PDF**, see `docs/partialedit_paper_notes.md` |
-| Competitive baseline (BAM) | **assessed, not run**, see `docs/bam_reproduction_notes.md` |
+| Competitive baseline (BAM) | **lighter substitute run** (`configs/cpu_b1_boundary.yaml`, never to be reported as a BAM result); the real thing is `notebooks/kaggle_run_bam.py`, **written, never executed**, see `docs/bam_reproduction_notes.md` |
 
-283 unit tests pass (28 metrics, 54 codecs, 30 models, 21 localizer, 61 data, 29
-training, 24 evaluation, 21 precompute, 15 demo). Three of them run the full chain: a
+307 unit tests pass. Three of them run the full chain: a
 real batch from the loader through the model, the loss and the metrics; a complete
 training run that writes a real run directory; and a precompute-then-load round trip.
 
@@ -103,6 +104,15 @@ over-triggering, not blindness: frame recall *rises* (0.689 → 0.764) while pre
 collapses (0.451 → 0.337), and the model misses 1 of 263 regions on clean audio and 0
 under `opus_6k`. Codec augmentation helps consistently only at `opus_6k` (−0.0028 EER,
 3/3 seeds) and costs +0.0045 on clean audio, which is the drop H2 explicitly disallowed.
+
+**The sharpest result is the model comparison.** A classical baseline (LFCC + a small
+CNN, 40,000 parameters, no pretraining) **beats the WavLM arm on clean audio** — frame
+EER 0.1484 against 0.2101 — **and collapses eleven times harder under compression**
+(+0.3015 against +0.0280 at worst). Evaluated on clean audio alone, the two model
+families rank in the opposite order from how they rank under any codec in the protocol.
+A 2x2 over features and temporal context separates the two factors; a boundary-aware
+head, a lighter substitute for BAM, adds nothing the convolution does not already give.
+All five arms across all seven conditions: `results/model_comparison.md`.
 
 **Two caveats that belong next to these numbers.** First, the model emits roughly eleven
 predicted segments per true edited region, on clean audio as much as compressed — a
@@ -152,7 +162,7 @@ metrics carry the conclusions. Both are discussed in `paper/paper.md` §5 and §
 │   └── kaggle_run_bam.py            runs the real BAM on a GPU (written, never executed)
 ├── paper/
 │   ├── paper.md / .docx / .pdf                    the written paper
-│   ├── presentation.pptx / .pdf                   final presentation, 16 slides
+│   ├── presentation.pptx / .pdf                   final presentation, 18 slides
 │   ├── presentation_intermediate.pptx / .pdf      intermediate presentation, 10 slides
 │   └── PROJECT-STATUS.md / .docx / .pdf           what is done and what is not
 ├── docs/                reading notes, one file per paper actually read
