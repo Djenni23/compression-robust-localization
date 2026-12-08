@@ -61,7 +61,8 @@ from src.data import (
     split_by_speaker_lists,
 )
 from src.evaluate import THRESHOLD_CRITERIA, aggregate, score_dataset, select_threshold
-from src.models import WavLMLocalizer, build_model, masked_bce_loss
+from src.models import (WavLMLocalizer, build_model, masked_bce_loss,
+                        balanced_boundary_loss, boundary_targets_from_labels)
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNS_DIR = ROOT / "results" / "runs"
@@ -456,6 +457,13 @@ def build_splits(config: ExperimentConfig) -> Tuple[Dict[str, List[Utterance]], 
 # training
 # ===========================================================================
 
+def _unpack(head_out):
+    """A head returns either logits, or a dict when it has auxiliary outputs."""
+    if isinstance(head_out, dict):
+        return head_out["logits"], head_out.get("boundary_logits")
+    return head_out, None
+
+
 def _encode(model, waveform: torch.Tensor) -> torch.Tensor:
     """Frozen front-end features for a batch, with no gradient graph.
 
@@ -573,7 +581,7 @@ def train(
                 labels = torch.stack([c[1] for c in cached]).to(  # type: ignore[index]
                     torch_device, dtype=torch.float32)
                 mask = torch.ones_like(labels)
-                logits = model.head(features)
+                logits, boundary_logits = _unpack(model.head(features))
             else:
                 items = [train_set[i] for i in indices]
                 batch = collate_frames(items)
@@ -583,11 +591,18 @@ def train(
                     features = _encode(model, batch["waveform"].to(torch_device))
                     for position, index in enumerate(indices):
                         cache.put(index, features[position], items[position]["labels"])
-                    logits = model.head(features)
+                    logits, boundary_logits = _unpack(model.head(features))
                 else:
-                    logits = model(batch["waveform"].to(torch_device))["logits"]
+                    out = model(batch["waveform"].to(torch_device))
+                    logits = out["logits"]
+                    boundary_logits = out.get("boundary_logits")
 
             loss = masked_bce_loss(logits, labels, mask, pos_weight=pos_weight)
+            if boundary_logits is not None:
+                # BAM weights its auxiliary boundary loss at 0.5; kept identical so the
+                # comparison is about the mechanism, not about a retuned coefficient.
+                loss = loss + 0.5 * balanced_boundary_loss(
+                    boundary_logits, boundary_targets_from_labels(labels), mask)
             optimiser.zero_grad(set_to_none=True)
             loss.backward()
             optimiser.step()

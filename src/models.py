@@ -339,8 +339,14 @@ class WavLMLocalizer(nn.Module):
                 hidden_size, channels=conv_channels, kernel=conv_kernel,
                 layers=conv_layers, dropout=head_dropout,
             )
+        elif head_kind == "boundary":
+            self.head = BoundaryAwareHead(
+                hidden_size, channels=conv_channels, kernel=conv_kernel,
+                layers=conv_layers, dropout=head_dropout,
+            )
         else:
-            raise ValueError(f"head_kind must be 'mlp' or 'conv', got {head_kind!r}")
+            raise ValueError(
+                f"head_kind must be 'mlp', 'conv' or 'boundary', got {head_kind!r}")
         self.head_kind = head_kind
 
         if self.freeze_encoder:
@@ -438,7 +444,13 @@ class WavLMLocalizer(nn.Module):
         else:
             features = encoded.last_hidden_state
 
-        logits = self.head(features)
+        head_out = self.head(features)
+        extra: Dict[str, torch.Tensor] = {}
+        if isinstance(head_out, dict):
+            logits = head_out["logits"]
+            extra = {k: v for k, v in head_out.items() if k != "logits"}
+        else:
+            logits = head_out
         n_frames = logits.shape[1]
 
         if attention_mask is None:
@@ -456,7 +468,8 @@ class WavLMLocalizer(nn.Module):
                 lengths_list, n_frames, device=logits.device, dtype=logits.dtype
             )
 
-        return {"logits": logits, "frame_mask": frame_mask, "frame_lengths": lengths}
+        return {"logits": logits, "frame_mask": frame_mask,
+                "frame_lengths": lengths, **extra}
 
     def encode_frames(
         self,
@@ -784,6 +797,139 @@ class LFCCLocalizer(nn.Module):
         trainable = sum(p.numel() for p in self.parameters() if p.requires_grad)
         return {"total": total, "trainable": trainable, "frozen": total - trainable}
 
+
+
+# ===========================================================================
+# boundary-aware head: a lighter substitute for BAM
+# ===========================================================================
+#
+# The protocol asks for a comparison against "one recent competitive model", and names
+# BAM (Zhong, Li & Yi, Interspeech 2024). Running the authors' implementation at this
+# project's 20 ms resolution needs about 2.6 GB of activation memory and 1,600 ResNet
+# passes per optimisation step (measured from their tensor shapes in
+# docs/bam_reproduction_notes.md), which is a GPU workload. The course allows a lighter
+# substitute when a part needs more compute than is available, so this module
+# reimplements BAM's *mechanism* at the scale this project runs at.
+#
+# What is reproduced
+# ------------------
+# BAM's contribution is a boundary head whose output **gates message passing between
+# frames**: the model is told where the segment edges probably are and stops mixing
+# information across them. That is what this implements -- a boundary logit per frame,
+# a gate derived from it, and several rounds of neighbour mixing scaled by that gate,
+# trained with the auxiliary boundary loss added to the frame loss.
+#
+# What is NOT reproduced, and must not be claimed
+# -----------------------------------------------
+# This is not BAM. It uses our frozen WavLM-Base+ rather than their fine-tuned
+# WavLM-Large; it mixes neighbours with convolutions rather than with graph-attention
+# layers; it has roughly 10^5 parameters against their 10^7; and it has not been
+# validated against their published numbers. It supports the claim "a boundary-aware
+# mechanism does/does not help at this scale", and no claim about BAM itself.
+# docs/bam_reproduction_notes.md records what running the real thing would take.
+
+
+def boundary_targets_from_labels(labels: torch.Tensor) -> torch.Tensor:
+    """Mark the last frame before every change of label.
+
+    ``labels`` is ``(batch, frames)`` with values in {0, 1}; the result has the same
+    shape and is 1 where the next frame has a different label. Symmetric by
+    construction, which differs slightly from BAM's own asymmetric convention; since
+    this is a reimplementation of the mechanism rather than a port of their code, the
+    symmetric choice is the defensible one and it is stated rather than hidden.
+    """
+    out = torch.zeros_like(labels)
+    if labels.shape[1] > 1:
+        out[:, :-1] = (labels[:, 1:] != labels[:, :-1]).to(labels.dtype)
+    return out
+
+
+def balanced_boundary_loss(
+    logits: torch.Tensor,
+    targets: torch.Tensor,
+    mask: Optional[torch.Tensor] = None,
+    negatives_per_positive: int = 5,
+) -> torch.Tensor:
+    """BCE over all boundary frames plus the hardest few non-boundary frames.
+
+    Boundary frames are extremely rare -- two per edited region against hundreds of
+    frames -- so an unweighted BCE is minimised by predicting "no boundary" everywhere.
+    BAM handles this with hard-negative mining, keeping at most five negatives per
+    positive; the same idea is used here. With no positives in the batch the loss falls
+    back to the mean over the negatives, which keeps it finite and defined.
+    """
+    per_element = F.binary_cross_entropy_with_logits(logits, targets, reduction="none")
+    if mask is not None:
+        per_element = per_element * mask
+        valid = mask > 0
+    else:
+        valid = torch.ones_like(per_element, dtype=torch.bool)
+
+    positive = (targets > 0.5) & valid
+    negative = (targets <= 0.5) & valid
+    n_positive = int(positive.sum())
+
+    if n_positive == 0:
+        denominator = negative.sum().clamp_min(1)
+        return (per_element * negative).sum() / denominator
+
+    keep = min(int(negative.sum()), n_positive * negatives_per_positive)
+    positive_loss = per_element[positive].sum()
+    if keep > 0:
+        negative_losses = per_element[negative]
+        hardest, _ = torch.topk(negative_losses, keep)
+        return (positive_loss + hardest.sum()) / float(n_positive + keep)
+    return positive_loss / float(n_positive)
+
+
+class BoundaryAwareHead(nn.Module):
+    """Frame classifier whose neighbour mixing is gated by a boundary detector.
+
+    Returns a dict rather than a tensor, because it has two outputs; the training loop
+    checks for that and adds the auxiliary boundary loss when it is present.
+
+    The gate is ``1 - sigmoid(boundary_logit)``: close to zero where the model believes
+    a segment edge sits, so the mixing step there contributes almost nothing and
+    information does not flow across the edge. ``padding = kernel // 2`` with odd
+    kernels preserves the frame count at every layer.
+    """
+
+    def __init__(
+        self,
+        input_dim: int,
+        channels: int = 64,
+        kernel: int = 5,
+        layers: int = 2,
+        dropout: float = 0.0,
+    ) -> None:
+        super().__init__()
+        if kernel % 2 == 0:
+            raise ValueError(f"kernel must be odd to preserve the frame count, got {kernel}")
+        self.input_dim = int(input_dim)
+        self.project = nn.Conv1d(input_dim, channels, kernel, padding=kernel // 2)
+        self.boundary = nn.Conv1d(channels, 1, kernel, padding=kernel // 2)
+        self.mixers = nn.ModuleList(
+            [nn.Conv1d(channels, channels, 3, padding=1) for _ in range(max(1, int(layers)))]
+        )
+        self.dropout = nn.Dropout(dropout) if dropout > 0 else None
+        self.classifier = nn.Linear(channels, 1)
+
+    def forward(self, features: torch.Tensor) -> Dict[str, torch.Tensor]:
+        x = F.gelu(self.project(features.transpose(1, 2)))          # (B, C, T)
+        boundary_logits = self.boundary(x).squeeze(1)               # (B, T)
+
+        # Detached in the gate so the frame loss cannot train the boundary head through
+        # this path: the boundary head is supervised by its own loss, exactly as in BAM,
+        # where the boundary embedding is detached before the final classifier.
+        flow = (1.0 - torch.sigmoid(boundary_logits.detach())).unsqueeze(1)  # (B, 1, T)
+
+        for mixer in self.mixers:
+            x = F.gelu(x + flow * mixer(x))
+            if self.dropout is not None:
+                x = self.dropout(x)
+
+        logits = self.classifier(x.transpose(1, 2)).squeeze(-1)
+        return {"logits": logits, "boundary_logits": boundary_logits}
 
 # ===========================================================================
 # model factory

@@ -1,0 +1,71 @@
+# Competitive baseline, lighter substitute: BAM's boundary-aware mechanism at our scale.
+#
+# The protocol names BAM (Zhong, Li & Yi, Interspeech 2024) as the "recent competitive
+# model". Running the authors' implementation at this project's 20 ms resolution needs
+# roughly 2.6 GB of activation memory and 1,600 ResNet passes per optimisation step,
+# measured from their tensor shapes in docs/bam_reproduction_notes.md. That is a GPU
+# workload and this pilot runs on CPU, so the course's "lighter substitute" clause
+# applies and we reimplement BAM's mechanism rather than its network.
+#
+# WHAT THIS IS, PRECISELY. A boundary head predicts, per frame, whether a segment edge
+# sits there; its output gates message passing between neighbouring frames, so the model
+# stops mixing information across edges it believes in. That gating is BAM's
+# contribution. The auxiliary boundary loss is weighted at 0.5 exactly as they do, and
+# trained with hard-negative mining at five negatives per positive, also as they do.
+#
+# WHAT THIS IS NOT. It is not BAM and no result from it may be reported as a BAM result.
+# It uses our frozen WavLM-Base+ rather than their fine-tuned WavLM-Large, convolutional
+# neighbour mixing rather than graph attention, ~10^5 parameters rather than ~10^7, and
+# it has never been validated against their published numbers. It supports the claim
+# "a boundary-aware mechanism does or does not help at this scale" and nothing more.
+#
+# It is also the direct test of the paper's main interpretive claim: Section 5 argues
+# that temporal coherence rather than channel robustness is the binding constraint, and
+# a mechanism built to produce coherent segments is how that claim gets tested.
+#
+# Identical to configs/cpu_h1_clean.yaml except `name` and the head.
+#
+#   python -m src.train --config configs/cpu_b1_boundary.yaml --seed 0
+#   python -m src.evaluate --run results/runs/cpu_b1_boundary_seed0 --split test \
+#       --confirm-test --max-files 250
+
+name: cpu_b1_boundary
+seed: 0
+
+data:
+  csv: data/PartialEdit/PartialEdit_E1E2.csv
+  dataset_root: data/PartialEdit
+  subsets: [E1]
+  speaker_lists: data/PartialEdit/spk
+  max_files: 9000
+  split_seed: 0
+  label_mode: overlap
+
+model:
+  kind: wavlm
+  encoder: microsoft/wavlm-base-plus
+  freeze_encoder: true
+  head_kind: boundary
+  conv_channels: 64
+  conv_kernel: 5
+  conv_layers: 2
+  head_dropout: 0.1
+  layer_aggregation: last
+
+training:
+  n_frames: 100
+  batch_size: 16
+  epochs: 25
+  lr: 0.001
+  weight_decay: 0.0
+  codec_pool: null
+  resample_per_epoch: false
+  cache_features: true
+  max_cache_gb: 6.0
+  early_stopping_patience: 6
+  pos_weight: null
+
+eval:
+  threshold_criterion: f1
+  threshold_condition: clean
+  dev_max_files: 80

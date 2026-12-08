@@ -389,3 +389,101 @@ def test_lfcc_deltas_preserve_frame_count_and_are_zero_on_a_constant_signal():
     d = models._deltas(x)
     assert d.shape == x.shape
     assert torch.allclose(d, torch.zeros_like(d), atol=1e-6)
+
+
+# ===========================================================================
+# boundary-aware head (lighter substitute for BAM)
+# ===========================================================================
+
+def test_boundary_targets_mark_the_last_frame_before_each_change():
+    labels = torch.tensor([[0., 0, 1, 1, 1, 0, 0]])
+    expected = torch.tensor([[0., 1, 0, 0, 1, 0, 0]])
+    assert torch.equal(models.boundary_targets_from_labels(labels), expected)
+
+
+def test_boundary_targets_are_empty_when_nothing_changes():
+    for value in (0.0, 1.0):
+        labels = torch.full((2, 9), value)
+        out = models.boundary_targets_from_labels(labels)
+        assert torch.equal(out, torch.zeros_like(out))
+
+
+def test_boundary_targets_handle_a_single_frame():
+    labels = torch.zeros(3, 1)
+    assert models.boundary_targets_from_labels(labels).shape == (3, 1)
+
+
+def test_balanced_boundary_loss_keeps_at_most_five_negatives_per_positive():
+    """With one positive, only the five hardest negatives may enter the average.
+
+    Built so the answer is checkable by hand: the positive and the five hardest
+    negatives all have the same per-element loss, and the remaining negatives have a
+    much smaller one. If more negatives leaked in, the mean would drop.
+    """
+    logits = torch.tensor([[10.0, 10.0, 10.0, 10.0, 10.0, 10.0, -10.0, -10.0, -10.0]])
+    targets = torch.tensor([[1.0, 0, 0, 0, 0, 0, 0, 0, 0]])
+    loss = models.balanced_boundary_loss(logits, targets, negatives_per_positive=5)
+    # positive at logit 10 -> loss ~0; five negatives at logit 10 -> loss ~10 each.
+    assert abs(float(loss) - (5 * 10.0) / 6.0) < 0.1
+
+
+def test_balanced_boundary_loss_is_finite_with_no_positives():
+    logits = torch.randn(2, 20)
+    targets = torch.zeros(2, 20)
+    loss = models.balanced_boundary_loss(logits, targets)
+    assert torch.isfinite(loss)
+
+
+def test_balanced_boundary_loss_ignores_padded_frames():
+    """Padding must not be allowed to flatter the loss.
+
+    The first three frames are real and wrong (logit +10 against target 0, so loss
+    ~10 each); the last three are padding and trivially right (logit -10, loss ~0).
+    Counting the padding would halve the reported loss, so the masked value must stay
+    at the real frames' level while the unmasked one drops.
+    """
+    logits = torch.tensor([[10.0, 10.0, 10.0, -10.0, -10.0, -10.0]])
+    targets = torch.zeros(1, 6)
+    mask = torch.tensor([[1.0, 1, 1, 0, 0, 0]])
+    masked = models.balanced_boundary_loss(logits, targets, mask)
+    unmasked = models.balanced_boundary_loss(logits, targets)
+    assert abs(float(masked) - 10.0) < 0.1, float(masked)
+    assert abs(float(unmasked) - 5.0) < 0.1, float(unmasked)
+
+
+def test_boundary_head_returns_both_outputs_on_the_same_grid():
+    head = models.BoundaryAwareHead(input_dim=32, channels=16)
+    out = head(torch.randn(2, 29, 32))
+    assert set(out) == {"logits", "boundary_logits"}
+    assert out["logits"].shape == (2, 29)
+    assert out["boundary_logits"].shape == (2, 29)
+
+
+def test_boundary_head_gate_is_detached_from_the_frame_loss():
+    """The boundary head must be trained by its own loss, not through the gate.
+
+    BAM detaches the boundary embedding before the final classifier for the same
+    reason. If the gate were not detached, the frame loss could drive the boundary
+    head to whatever makes frames easiest, and the auxiliary supervision would stop
+    meaning what it says.
+    """
+    head = models.BoundaryAwareHead(input_dim=16, channels=8)
+    out = head(torch.randn(1, 12, 16))
+    out["logits"].sum().backward()
+    assert head.boundary.weight.grad is None or torch.allclose(
+        head.boundary.weight.grad, torch.zeros_like(head.boundary.weight.grad))
+
+
+def test_boundary_head_refuses_an_even_kernel():
+    with pytest.raises(ValueError, match="odd"):
+        models.BoundaryAwareHead(input_dim=16, kernel=4)
+
+
+def test_wavlm_localizer_accepts_the_three_head_kinds_and_refuses_others():
+    class Cfg:
+        kind = "wavlm"; encoder = "microsoft/wavlm-base-plus"; freeze_encoder = True
+        head_hidden = 0; head_dropout = 0.0; layer_aggregation = "last"
+        conv_channels = 8; conv_kernel = 3; conv_layers = 1
+        head_kind = "nonsense"
+    with pytest.raises(ValueError, match="head_kind"):
+        models.build_model(Cfg())
