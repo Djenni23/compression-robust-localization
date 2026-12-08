@@ -721,7 +721,9 @@ numbers: an unseen codec in a training pool, an unknown key in any configuration
 section, a mixed-length batch, writing into an existing run directory, scoring the test
 split without an explicit flag, and evaluating a checkpoint that carries no threshold.
 The repository carries 307 unit tests, including an end-to-end run from the loader
-through the model, the loss and the metrics.
+through the model, the loss and the metrics. Every figure quoted in Section 5 was
+transcribed by hand from the generated tables, so `scripts/check_paper_numbers.py`
+re-derives all 33 of them from the run directories and fails on any that has drifted.
 
 ## 9. Contribution statement
 

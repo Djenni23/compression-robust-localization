@@ -160,7 +160,9 @@ first evidence on the fix, cutting 3,018 segments to 1,690.
 | `results/runs/` | 18 run directories (5 arms x 3 seeds, plus the augmented arm) |
 | `README.md`, `environment.md`, `src/`, `tests/` | Code, 307 passing tests |
 
-Every number in the paper is traceable to a run directory.
+Every number in the paper is traceable to a run directory, and
+`python scripts/check_paper_numbers.py` re-derives all 33 quoted figures and
+fails on any that has drifted.
 
 **One note on reproducibility.** The paper, the decks and the Word files rebuild from the
 repository with `python scripts/...`. The **PDF exports do not**: they were produced

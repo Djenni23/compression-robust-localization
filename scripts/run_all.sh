@@ -106,9 +106,13 @@ tables)
         --conditions clean opus_12k opus_6k \
         --out results/figures/demo_h1.png
 
+  say "check the figures quoted in the paper against the run directories"
+  "$PY" scripts/check_paper_numbers.py --quiet
+
   echo
   echo "Tables written: results/paper_tables.md, results/paired_tests.md,"
   echo "                results/model_comparison.md"
+  echo "Every figure quoted in paper/paper.md was re-derived and matches."
   ;;
 
 *)

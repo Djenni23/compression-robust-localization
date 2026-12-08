@@ -134,6 +134,7 @@ metrics carry the conclusions. Both are discussed in `paper/paper.md` §5 and §
 │   └── evaluate.py      scoring, threshold selection, per-condition tables
 ├── scripts/
 │   ├── run_all.sh                 reproduces the results: smoke | main | tables
+│   ├── check_paper_numbers.py     re-derives every figure quoted in the paper
 │   ├── check_codec_alignment.py   validates that codecs do not shift the 20 ms labels
 │   ├── check_wavlm_frames.py      validates the frame mapping against the real model
 │   ├── check_model.py             end-to-end check of the localizer on synthetic audio
