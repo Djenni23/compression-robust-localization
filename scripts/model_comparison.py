@@ -37,13 +37,17 @@ if str(ROOT) not in sys.path:
 
 from src.codecs import CODEC_CONDITIONS, PROTOCOL_CONDITIONS  # noqa: E402
 
-# arm name -> (features, context, label)
+# arm name -> (features, context, label). The first four form the 2x2; the fifth is the
+# boundary-aware arm, which has context *and* an extra mechanism, so it is reported
+# alongside the grid rather than inside it.
 ARMS = [
-    ("cpu_h1_clean",          "WavLM", "no",  "WavLM + per-frame MLP"),
-    ("cpu_h1_clean_conv",     "WavLM", "yes", "WavLM + conv head"),
-    ("cpu_b0_lfcc_nocontext", "LFCC",  "no",  "LFCC + per-frame MLP"),
-    ("cpu_b0_lfcc",           "LFCC",  "yes", "LFCC + conv head"),
+    ("cpu_h1_clean",          "WavLM", "no",       "WavLM + per-frame MLP"),
+    ("cpu_h1_clean_conv",     "WavLM", "yes",      "WavLM + conv head"),
+    ("cpu_b0_lfcc_nocontext", "LFCC",  "no",       "LFCC + per-frame MLP"),
+    ("cpu_b0_lfcc",           "LFCC",  "yes",      "LFCC + conv head"),
+    ("cpu_b1_boundary",       "WavLM", "gated",    "WavLM + boundary-aware head"),
 ]
+GRID = [a for a, _, c, _ in ARMS if c in ("no", "yes")]
 
 SEED_RE = re.compile(r"_seed(\d+)$")
 
@@ -164,7 +168,10 @@ def main() -> None:
         "",
         f"Mean ± standard deviation over {n_seeds} seeds. There are **263 true edited "
         "regions** in the test sample, so the predicted-segment column says how badly "
-        "each arm fragments its output.",
+        "each arm fragments its output. The first four rows form the 2x2; "
+        "`cpu_b1_boundary` has context *and* a boundary-gating mechanism, so it is "
+        "reported alongside the grid rather than inside it, and it is a lighter "
+        "substitute for BAM rather than BAM itself.",
         "",
     ]
 

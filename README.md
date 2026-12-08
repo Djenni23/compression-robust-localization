@@ -119,28 +119,52 @@ metrics carry the conclusions. Both are discussed in `paper/paper.md` §5 and §
 │   ├── codecs.py        encode / decode / realign, and the condition table
 │   ├── data.py          metadata, 20 ms frame labels, speaker splits, batching
 │   ├── metrics.py       EER, Frame F1, Segment IoU, Boundary Error
-│   ├── models.py        WavLM frame geometry, the localizer, the masked loss
+│   ├── models.py        frame geometry, the localizers, the heads, the losses
 │   ├── train.py         config-driven training, one traceable run directory each
 │   └── evaluate.py      scoring, threshold selection, per-condition tables
 ├── scripts/
+│   ├── run_all.sh                 reproduces the results: smoke | main | tables
 │   ├── check_codec_alignment.py   validates that codecs do not shift the 20 ms labels
 │   ├── check_wavlm_frames.py      validates the frame mapping against the real model
 │   ├── check_model.py             end-to-end check of the localizer on synthetic audio
 │   ├── make_compressed_set.py     precomputes the compressed pool, resumable
-│   └── inspect_dataset.py         discovers a dataset's real format, assumes nothing
-├── tests/               unit tests for both modules
-├── configs/             one YAML per experiment
-│   ├── cpu_smoke.yaml            smallest run that exercises everything
-│   ├── h1_baseline_clean.yaml    trained clean, the H1 arm
-│   └── h2_codec_augmented.yaml   identical plus codec augmentation, the H2 arm
+│   ├── inspect_dataset.py         discovers a dataset's real format, assumes nothing
+│   ├── aggregate_seeds.py         mean +/- sd per arm, and the paired ablation
+│   ├── paired_tests.py            paired t-test, exact permutation test, bootstrap
+│   ├── model_comparison.py        the 2x2: features crossed with temporal context
+│   ├── deck_style.py              shared palette and layout for both slide decks
+│   ├── build_final_deck.py        rebuilds paper/presentation.pptx
+│   ├── build_intermediate_deck.py rebuilds paper/presentation_intermediate.pptx
+│   └── md_to_docx.py              rebuilds the Word versions of the paper and status
+├── tests/               307 unit tests
+├── configs/             one YAML per experiment; arms differ in one block only
+│   ├── cpu_smoke.yaml              smallest run that exercises everything
+│   ├── cpu_h1_clean.yaml           WavLM + per-frame head, trained clean   (H1 arm)
+│   ├── cpu_h2_augmented.yaml       identical plus codec augmentation       (H2 arm)
+│   ├── cpu_h1_clean_conv.yaml      WavLM + convolutional head             (context control)
+│   ├── cpu_b0_lfcc.yaml            LFCC + CNN, no pretraining       (classical baseline)
+│   ├── cpu_b0_lfcc_nocontext.yaml  LFCC + per-frame head                  (context control)
+│   └── cpu_b1_boundary.yaml        boundary-aware head      (lighter substitute for BAM)
 ├── demo/
 │   └── localize.py      the presentation figure: clean against compressed
+├── notebooks/
+│   ├── kaggle_fetch_partialedit.py  downloads the corpus on Kaggle
+│   └── kaggle_run_bam.py            runs the real BAM on a GPU (written, never executed)
+├── paper/
+│   ├── paper.md / .docx / .pdf                    the written paper
+│   ├── presentation.pptx / .pdf                   final presentation, 16 slides
+│   ├── presentation_intermediate.pptx / .pdf      intermediate presentation, 10 slides
+│   └── PROJECT-STATUS.md / .docx / .pdf           what is done and what is not
 ├── docs/                reading notes, one file per paper actually read
 ├── results/             result tables and reports, each traceable to a command
 ├── data/                datasets, not committed; see data/README.md
 ├── requirements.txt     pinned versions
 └── environment.md       machines, ffmpeg builds, encoder availability
 ```
+
+Every arm's configuration differs from `cpu_h1_clean.yaml` in exactly one block, and the
+comparison scripts assert it. The decks and the Word documents are generated from source
+rather than edited by hand, so they can be rebuilt after any change to the results.
 
 ## Setup
 
