@@ -27,3 +27,6 @@ features/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Local agent settings
+.claude/
