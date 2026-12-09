@@ -19,7 +19,8 @@ performance under Opus, MP3 and AMR-NB compression.
 Frame F1, Segment IoU and boundary error on compressed audio, including on unseen
 codecs, without a significant drop on clean audio.
 
-Neither hypothesis has been tested yet. See the status table below.
+Both hypotheses have been tested. **H1 is supported; H2 is rejected.** See the status
+table below.
 
 ## Why this is not already answered
 
@@ -465,8 +466,9 @@ trades clean accuracy against compressed accuracy, so whatever is used goes in t
 ## The data loader
 
 `src/data.py` turns the release into training batches. It is written against the format
-documented on the Zenodo record and **has not yet been run on the real CSV**, so every
-assumption is enforced at load time and fails with a message naming what it found. Run
+documented on the Zenodo record and **corrected against the real CSV** (see
+`results/dataset_inspection.txt`); every assumption is still enforced at load time and
+fails with a message naming what it found. On a fresh copy of the data run
 `scripts/inspect_dataset.py` first; where it disagrees, change the module and say so.
 
 ### Frame labels are derived, not distributed
