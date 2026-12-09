@@ -42,6 +42,40 @@ Verify on any machine with:
 python -c "from src.codecs import check_conditions, ffmpeg_version; print(ffmpeg_version()); print(check_conditions())"
 ```
 
+### ffmpeg 9.1 puts the MP3 delay above one label frame
+
+Measured on 10 December 2026 on a second Windows machine (Windows 11 Pro 10.0.22000,
+Python 3.13, packages not pinned) carrying `9.1-full_build-www.gyan.dev` instead of the
+`9.0.2` every result in this repository was produced with. The MP3 conditions now come
+back 529 samples late — 33.06 ms at 16 kHz, the classical MP3 decoder delay. ffmpeg
+9.0.2 compensated it; 9.1 does not.
+
+| condition | lag under 9.1 | correlation peak | length preserved |
+|---|---|---|---|
+| `clean` | 0.0000 ms | 1.000 | yes |
+| `opus_24k` | 0.0000 ms | 0.968 | yes |
+| `opus_12k` | 0.0000 ms | 0.824 | yes |
+| `opus_6k` | 0.1250 ms | 0.358 | yes |
+| `amrnb_12k2` | 5.0000 ms | 0.800 | yes |
+| `mp3_64k` | **33.0625 ms** | 1.000 | yes |
+| `mp3_32k` | **33.0625 ms** | 0.985 | yes |
+
+**No result here is affected.** Every run in `results/runs/` was produced under 9.0.2,
+and the alignment step of Section 4.2 corrects the lag it *measures* rather than assuming
+one. Under 9.1 it detects the 529 samples at a correlation peak of 0.985 and above — well
+clear of the margin test — shifts them back, and returns the original sample count, so the
+frame labels stay valid. Regenerating the compressed pool under 9.1 is therefore safe for
+label alignment, but it is not byte-identical to the pool the published numbers came from,
+and anything re-derived from it should say which ffmpeg produced it.
+
+What does change is one test. `test_apply_condition_to_array_preserves_length[mp3_32k]`
+asserts that a condition's own delay stays below one 20 ms label frame. That holds under
+9.0.2 and fails under 9.1. **The assertion has not been relaxed.** A guard that fires when
+the encoding environment changes underneath the protocol is doing exactly what it was
+written for; silencing it would remove the only automatic signal that the channel being
+simulated is no longer the channel that was measured. On a 9.1 machine, expect this single
+failure and read it as a version marker rather than a defect.
+
 ### Local quirk: TLS interception by antivirus
 
 On Machine A, Avast re-signs HTTPS traffic with its own root certificate
