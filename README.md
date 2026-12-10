@@ -554,7 +554,7 @@ it, which the course grades.
 
 ```
 python -m src.train    --config configs/h1_baseline_clean.yaml --seed 0
-python -m src.evaluate --run results/runs/h1_baseline_clean_seed0 --split dev
+python -m src.evaluate --run results/runs/cpu_h1_clean_seed0 --split dev
 ```
 
 ### What the code refuses to do
@@ -666,10 +666,14 @@ the **same** trained model with the **same** frozen threshold under several cond
 and plots what changes:
 
 ```
-python demo/localize.py --run results/runs/h1_baseline_clean_seed0 --from-dataset 0 --split test
-python demo/localize.py --run results/runs/h1_baseline_clean_seed0 --audio voice.wav --true-region 1.20 1.75
+python demo/localize.py --run results/runs/cpu_h1_clean_seed0 --from-dataset 0 --split test
+python demo/localize.py --run results/runs/cpu_h1_clean_seed0 --audio voice.wav --true-region 1.20 1.75
 python demo/localize.py --run results/runs/cpu_smoke_seed0 --synthetic
 ```
+
+The first two need the dataset in `data/PartialEdit`. The third does not, but
+`cpu_smoke_seed0` is not committed: produce it first with `bash scripts/run_all.sh smoke`,
+or point `--run` at any directory in `results/runs/`, which are committed.
 
 Each condition gets two stacked panels on a shared time axis: the waveform with the true
 region outlined in blue and hatched and the predicted region filled in red, and below it
