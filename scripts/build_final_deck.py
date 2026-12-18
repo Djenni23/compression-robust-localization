@@ -1,4 +1,4 @@
-"""Rebuild the final presentation (18 slides) from this project's results.
+"""Rebuild the final presentation (19 slides) from this project's results.
 
     python scripts/build_final_deck.py --out paper/presentation.pptx         --figure results/figures/demo_h1.png
 
@@ -41,7 +41,7 @@ write(tf, [("Can we still find ", {"size": 19, "color": PAPER}),
            ("where", {"size": 19, "color": PAPER, "italic": True}),
            (" a voice message was edited, after it has been through a phone codec?",
             {"size": 19, "color": PAPER})], line=1.3, space_after=14)
-write(tf, [("Djeneba Diallo   ·   Istanbul Atlas University",
+write(tf, [("Djeneba Diallo   ·   262168023   ·   Istanbul Atlas University",
             {"size": 15, "color": TEXT_DARK})], first=False, space_after=0)
 footer(s, "One hypothesis supported, one rejected  ·  3 seeds  ·  7 conditions", dark=True)
 notes(s, "Good morning. This project asks a question that sounds small but is not: every "
@@ -786,6 +786,39 @@ notes(s, "To close. The contribution is a question that had not been asked clean
          "unfreeze the top encoder layers, because the most likely reason H2 failed is that "
          "a two-layer head on a frozen encoder has nowhere to put an invariance. Thank you - "
          "I am happy to take questions.")
+
+# ------------------------------------------------------------- 19. thank you
+s = new_slide(dark=True)
+eyebrow(s, "THANK YOU  ·  QUESTIONS WELCOME", dark=True)
+tf = tb(s, L, 1.5, W, 1.9)
+write(tf, [("Thank you.", {"font": HEAD_FONT, "size": 54, "bold": True,
+                           "color": PAPER})], space_after=0, line=1.05)
+tf = tb(s, L, 2.95, 10.2, 1.5)
+write(tf, [("Compression does not hide the edit — it makes the localizer "
+            "over-trigger. Finding ", {"size": 18, "color": PALE}),
+           ("where", {"size": 18, "color": PALE, "italic": True}),
+           (" is still an open problem.", {"size": 18, "color": PALE})],
+      line=1.35, space_after=0)
+hline(s, 4.7, color=EDGE_DARK)
+cw = 3.73
+for i, (label, body) in enumerate([
+    ("HYPOTHESES", "H1 supported. H2 rejected, and reported as such."),
+    ("EVIDENCE", "5 arms  ·  3 seeds  ·  7 conditions  ·  307 tests."),
+    ("TRACEABLE", "Every number comes from a run directory in the repository."),
+]):
+    x = L + i * (cw + 0.32)
+    tf = tb(s, x, 4.95, cw, 1.0)
+    write(tf, [(label, {"font": MONO_FONT, "size": 9.5, "color": LABEL_DARK})],
+          space_after=7)
+    write(tf, [(body, {"size": 13, "color": PALE})], first=False,
+          space_after=0, line=1.3)
+tf = tb(s, L, 6.05, W, 0.6)
+write(tf, [("Djeneba Diallo", {"font": HEAD_FONT, "size": 17, "bold": True,
+                               "color": PAPER}),
+           ("   ·   262168023   ·   Istanbul Atlas University",
+            {"size": 15, "color": TEXT_DARK})], space_after=0)
+footer(s, "github.com/Djenni23/compression-robust-localization", dark=True)
+notes(s, "Thank you for listening. I am happy to take questions.")
 
 prs.save(OUT)
 print("written:", OUT)
