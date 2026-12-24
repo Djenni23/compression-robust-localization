@@ -1,8 +1,10 @@
 # Compression-Robust Localization of Partially Edited Speech
 
 **Djeneba Diallo**
+Student number 262168023
 Master's programme in Artificial Intelligence and Intelligent Systems
 Istanbul Atlas University
+Advanced Artificial Intelligence (3000004032), Section 1
 
 ---
 
