@@ -177,9 +177,9 @@ them. `environment.md` records this.
 
 | # | Task | Requirement |
 |---|---|---|
-| 1 | **Push to GitHub.** The repository is committed locally and carries no audio and no checkpoints. The push was deliberately not done from this machine; it needs the owner's account. | req. 10 |
-| 2 | **Submit the paper** to a conference, and keep proof of submission. | req. 12 |
-| 3 | **Decide the name** on the title page and in the contribution statement. It currently reads *Djeneba Diallo, Istanbul Atlas University*. Nothing was changed without being asked. | - |
+| 1 | **Push to GitHub.** Done on 18 December 2026. The repository is public at https://github.com/Djenni23/compression-robust-localization, local and remote are at the same commit (48791cc), nothing pending. Verified again on 25 December 2026. | req. 10 |
+| 2 | **Submit the paper** to a conference, and keep proof of submission. Target: IEEE SIU 2027, deadline 1 February 2027, 23:59 Turkey time, via CMT (https://cmt3.research.microsoft.com/SIU2027). The anonymised 4-page PDF is ready. Still to be done by the author. | req. 12 |
+| 3 | **Decide the name** on the title page and in the contribution statement. Settled on 25 December 2026: the title page now reads *Djeneba Diallo, student number 262168023, Istanbul Atlas University, Advanced Artificial Intelligence (3000004032), Section 1*. | - |
 
 ### Optional, and deliberately not run
 
@@ -224,12 +224,21 @@ speculation.
   discarded, the sampler was replaced by a round-robin over speakers with regression
   tests, and everything was re-run with three seeds. Every number here is from after that
   fix.
-- **Deadlines are unverified.** The brief targets Interspeech 2027 (9 February 2027) and
-  EUSIPCO 2027 (6 February 2027). These dates come from the brief and have not been
-  checked against the official sites.
-- **One requirement is ambiguous in the brief itself.** Requirement 12 was announced as
-  "no submission = zero", while the course FAQ says publication is not required. This
-  needs confirming with the professor.
+- **Deadlines, now verified.** The venue was changed to IEEE SIU 2027 (35th Signal
+  Processing and Communications Applications Conference), the venue the instructor
+  names as an example. Its deadline, 1 February 2027 at 23:59 Turkey time, was checked
+  against the official site siu2027.medipol.edu.tr on 25 December 2026, together with
+  the four-page limit, the double-blind rule and the six tracks. Submission goes through
+  CMT; papers sent by e-mail are not accepted. EUSIPCO 2027 (6 February 2027) and
+  Interspeech 2027 (9 February 2027) remain as alternatives, and their dates come from
+  the brief rather than from the official sites.
+- **That ambiguity is now resolved.** In his message of 13 December 2026 the instructor
+  settled it himself: "This submission is mandatory [...] The requirement is to submit
+  the work; acceptance or publication is not guaranteed and is not a course
+  requirement." So submitting is required, being accepted is not. The same message
+  states that the course is assessed on two components only, one final exam and one
+  project evaluation, and that the course submission deadline will be announced
+  separately.
 
 ---
 
