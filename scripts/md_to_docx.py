@@ -324,7 +324,7 @@ def convert(md_path, out_path):
             continue
 
         if raw.startswith("```"):
-            unknown.append((i + 1, "code fence — not expected in this paper"))
+            unknown.append((i + 1, "code fence, not expected in this paper"))
             i += 1
             continue
 

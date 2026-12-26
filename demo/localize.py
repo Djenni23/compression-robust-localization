@@ -325,7 +325,7 @@ def main() -> None:
                   f"{metrics['n_pred']:>9}")
 
     out = args.out or (ROOT / "demo" / f"{Path(name).stem}_{Path(args.run).name}.png")
-    plot_conditions(rows, f"{name}  —  {Path(args.run).name}", threshold, out)
+    plot_conditions(rows, f"{name}  ·  {Path(args.run).name}", threshold, out)
     print(f"\nfigure written to {out}")
 
     if len(rows) > 1 and regions:

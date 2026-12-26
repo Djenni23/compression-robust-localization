@@ -18,7 +18,7 @@ seed *k* of both arms shares a data split, a subsample and an initialisation str
 Differencing within a seed first removes that shared variation, so a small but consistent
 effect stays visible where an unpaired comparison would bury it under seed-to-seed
 spread. With three seeds no meaningful p-value is available, so we report the mean
-difference, its spread, and **how many seeds agree on the sign** — which is the honest
+difference, its spread, and **how many seeds agree on the sign**, which is the honest
 summary at this sample size.
 """
 

@@ -117,7 +117,7 @@ paper's Table 4. Mitigations:
   generator*, which is a different condition.
 - Cite the Table 4 result honestly as the closest prior finding. The paper already shows
   that training with codec-processed bona fide audio improves localization. H2 is
-  therefore **not novel in form** — "train with codec data, localize better under codec
+  therefore **not novel in form**: "train with codec data, localize better under codec
   conditions" has a precedent. It is novel in **domain**: lossy transmission codecs
   applied to a finished file, unseen codecs, and unseen bitrates. Say this in the paper
   before a reviewer says it.
@@ -148,6 +148,6 @@ paper's Table 4. Mitigations:
 
 - Zhong, Li, Yi, *BAM*, arXiv:2407.21611, and its code at `github.com/media-sec-lab/BAM`.
 - Fursule et al., arXiv:2611.26903.
-- The survey cited in the brief as arXiv:2610.37640 — the claim that compression is
+- The survey cited in the brief as arXiv:2610.37640, the claim that compression is
   missing from current benchmarks comes from it and underpins the gap statement, so it
   must be read and the claim quoted accurately.

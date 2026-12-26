@@ -75,7 +75,7 @@ parser.add_argument('--weight_decay', type=int, default=1e-4, ...)
 ```
 
 `type=int` with a float default. argparse does not coerce defaults, so the default works
-— but `--resolution 0.02` calls `int("0.02")` and raises `ValueError`. The same holds for
+but `--resolution 0.02` calls `int("0.02")` and raises `ValueError`. The same holds for
 the learning rate and weight decay. **Change these three to `type=float`.** Without this,
 the one thing we need to change cannot be changed from the command line.
 
