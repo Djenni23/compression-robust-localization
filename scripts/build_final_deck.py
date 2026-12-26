@@ -103,7 +103,7 @@ write(tf, [("The PartialEdit corpus ships a condition labelled ", {}),
            ("-Codec", MONO), (". It is the ", {}),
            ("first", {"italic": True}),
            (" kind. So the published robustness result does not answer the channel "
-            "question — and I checked this rather than assuming it.", {})], line=1.35)
+            "question, and I checked this rather than assuming it.", {})], line=1.35)
 footer(s, "3 / 18")
 notes(s, "This is the slide I would most expect a question on. PartialEdit has a condition "
          "called Codec and at first glance you would think the problem is solved. It is not "
@@ -118,7 +118,7 @@ eyebrow(s, "RESEARCH QUESTION AND HYPOTHESES", dark=True)
 title(s, "Stated before the experiments were run", dark=True)
 tf = tb(s, L, 1.95, W, 1.0)
 write(tf, [("Does frame-level localization of edited speech survive lossy transmission "
-            "codecs — including codecs never seen in training — and does codec "
+            "codecs, including codecs never seen in training, and does codec "
             "augmentation recover what is lost?",
             {"size": 19, "color": PAPER})], line=1.3, space_after=0)
 cw = 5.75
@@ -200,7 +200,7 @@ cw = 3.73
 for i, (big, head, body, accent) in enumerate([
     ("20 ms", "The grid is not a coincidence",
      "WavLM's convolutional front end has a total stride of 320 samples at 16 kHz "
-     "— exactly 20 ms. One encoder frame is one label frame, with no resampling.", BLUE),
+     "of exactly 20 ms. One encoder frame is one label frame, with no resampling.", BLUE),
     ("94.4M", "Frozen encoder, trained head",
      "The encoder is frozen; only a two-layer frame classifier is trained. This is the "
      "lighter substitute the course allows in place of a GPU.", None),
@@ -262,11 +262,11 @@ for y, shift, aligned in rows:
         lbl.line.dash_style = 4
     lbl.shadow.inherit = False
 for i, (lab, txt) in enumerate([
-    ("ROW 1 — ORIGINAL", "Edited region (red) sits under its label (blue outline)."),
-    ("ROW 2 — AFTER THE CODEC",
+    ("ROW 1: ORIGINAL", "Edited region (red) sits under its label (blue outline)."),
+    ("ROW 2: AFTER THE CODEC",
      "Audio shifts right. The label does not. The model is now trained to call clean "
      "audio “edited”."),
-    ("ROW 3 — AFTER ALIGNMENT",
+    ("ROW 3: AFTER ALIGNMENT",
      "Cross-correlate, shift back, pad or trim to the exact original length."),
 ]):
     tf = tb(s, 7.2, 2.3 + i * 0.9, 5.4, 0.8)
@@ -330,7 +330,7 @@ write(tf, [("EER is reported alongside, because it needs no threshold.",
 hline(s, 5.24)
 tf = tb(s, L, 5.42, 7.4, 1.0)
 write(tf, [("3 seeds per arm, paired within each seed", B),
-           (" — seed ", {}), ("k", {"italic": True}),
+           (": seed ", {}), ("k", {"italic": True}),
            (" of both arms shares a split and an initialisation stream, so differencing "
             "first removes that shared variation.", {})],
       size=13.5, line=1.3, space_after=0)
@@ -362,7 +362,7 @@ write(tf, [("0.253", {"font": HEAD_FONT, "size": 34, "bold": True, "color": DIM}
 write(tf, [("frame F1, Opus 6 kbit/s", {"size": 12, "color": DIM})],
       first=False, space_after=20)
 write(tf, [("The true region (blue) does get high scores. So does much of the rest of the "
-            "sentence — and more of it as the bitrate drops.", {"size": 13})],
+            "sentence, and more of it as the bitrate drops.", {"size": 13})],
       first=False, space_after=0, line=1.3)
 footer(s, "9 / 18")
 notes(s, "This is one real file from the test set, scored by the trained model with the "
@@ -375,7 +375,7 @@ notes(s, "This is one real file from the test set, scored by the trained model w
 # ------------------------------------------------------------ 10. h1 result
 s = new_slide()
 eyebrow(s, "RESULT 1")
-title(s, "H1 is supported — and the loss tracks the bitrate", size=29, h=0.6)
+title(s, "H1 is supported, and the loss tracks the bitrate", size=29, h=0.6)
 tf = tb(s, L, 1.72, W, 0.3)
 write(tf, [("INCREASE IN FRAME EER AGAINST CLEAN  ·  MEAN OF 3 SEEDS  ·  LONGER IS WORSE",
             {"font": MONO_FONT, "size": 10, "color": DIM})], space_after=0)
@@ -481,7 +481,7 @@ table(s, L, 1.95, W, rows, col_w=[2.6, 2.4, 2.3, 2.3, 2.23], size=12, row_h=0.33
 hline(s, 4.65)
 for i, txt in enumerate([
     [("Both clauses of H2 fail. ", {"bold": True, "color": RED}),
-     ("It costs +0.0045 on clean audio — the drop H2 explicitly disallowed — and "
+     ("It costs +0.0045 on clean audio, the drop H2 explicitly disallowed, and "
       "on five of six compressed conditions the difference is positive and "
       "seed-inconsistent.", {})],
     [("One condition survives. ", {"bold": True, "color": BLUE}),
@@ -528,7 +528,7 @@ card(s, L, 3.75, 5.75, 1.75, accent=RED)
 tf = card_text(s, L, 3.75, 5.75, 1.75)
 write(tf, [("ON CLEAN AUDIO, THE BASELINE WINS", {"font": MONO_FONT, "size": 10, "color": DIM})],
       space_after=7)
-write(tf, [("0.1484 against 0.2101 \u2014 and on every other metric too. Taken alone this "
+write(tf, [("0.1484 against 0.2101, and on every other metric too. Taken alone this "
             "says the foundation model is not earning its place.", {"size": 13})],
       first=False, space_after=0, line=1.26)
 card(s, L + 6.05, 3.75, 5.7, 1.75, accent=BLUE)
@@ -537,7 +537,7 @@ write(tf, [("UNDER COMPRESSION, IT COLLAPSES", {"font": MONO_FONT, "size": 10, "
       space_after=7)
 write(tf, [("Worst case +0.3015 against +0.0280: ", {"size": 13}),
            ("eleven times", {"size": 13, "bold": True, "color": BLUE}),
-           (" the loss. By MP3 at 64 kbit/s \u2014 the mildest condition \u2014 it is "
+           (" the loss. By MP3 at 64 kbit/s, the mildest condition, it is "
             "already behind.", {"size": 13})],
       first=False, space_after=0, line=1.26)
 hline(s, 5.72)
@@ -572,7 +572,7 @@ write(tf, [("BAM predicts a boundary per frame and uses it to ", {"size": 13}),
            ("gate message passing", {"size": 13, "bold": True, "color": INK}),
            (" between neighbours, so information stops mixing across an edge. Their "
             "network at 20 ms needs ~2.6 GB of activations and 1,600 ResNet passes per "
-            "step \u2014 a GPU workload.", {"size": 13})],
+            "step, which is a GPU workload.", {"size": 13})],
       first=False, space_after=6, line=1.26)
 write(tf, [("I reimplemented the mechanism at CPU scale: same gating, same auxiliary "
             "loss at 0.5, on my frozen encoder.", {"size": 13})],
@@ -601,7 +601,7 @@ for i, txt in enumerate([
       "reported as a BAM result.", {})],
     [("What it does support. ", {"bold": True, "color": BLUE}),
      ("At this scale the gating adds nothing the convolution does not already give. "
-      "notebooks/kaggle_run_bam.py runs the real thing on a GPU \u2014 written, pinned "
+      "notebooks/kaggle_run_bam.py runs the real thing on a GPU: written, pinned "
       "to their commit, never executed.", {})],
 ]):
     tf = tb(s, L + i * 6.05, 4.7, 5.7, 1.5)
@@ -638,7 +638,7 @@ for i, (head, body, accent, note) in enumerate([
      "inside the true span, shrunk by about a third of a second.", None,
      "An absolute boundary error would have hidden this entirely."),
     ("So what did the model actually learn?",
-     "A frame-wise cue that fires in bursts inside an edited region — not a "
+     "A frame-wise cue that fires in bursts inside an edited region, not a "
      "region-level representation with boundaries. It is a frame classifier being "
      "evaluated as a localizer.", BLUE, None),
 ]):
@@ -655,7 +655,7 @@ tf = tb(s, L, 5.15, W, 1.2)
 write(tf, [("Scale of the two problems. ", B),
            ("Compression moves frame EER by 0.003 to 0.028. Fragmentation is present on "
             "clean audio at first order. Slide 13 is the first evidence on the fix: "
-            "180 ms of context nearly halves it, to 1,690 segments — still six times "
+            "180 ms of context nearly halves it, to 1,690 segments, still six times "
             "the 263 real regions.", {})],
       size=13.5, line=1.3, space_after=0)
 footer(s, "15 / 18")
@@ -676,10 +676,10 @@ tf = card_text(s, L, 2.3, 5.75, 2.65)
 write(tf, [("MEASURED, NOT ASSUMED", {"font": MONO_FONT, "size": 10, "color": DIM})],
       space_after=9)
 for head, rest in [
-    ("Codec delay", " shifting the labels — aligned, with a correlation-margin test."),
-    ("Variable-length padding", " altering features — 0.55 feature drift at 3× "
+    ("Codec delay", " shifting the labels. Aligned, with a correlation-margin test."),
+    ("Variable-length padding", " altering features. 0.55 feature drift at 3× "
                                "padding, so all crops are equal length."),
-    ("Class weight", " from the wrong distribution — measured on crops (19.77%), "
+    ("Class weight", " from the wrong distribution. Measured on crops (19.77%), "
                      "not files (15.86%)."),
 ]:
     write(tf, [("•  ", {"color": BLUE}), (head, B), (rest, {})],
@@ -701,7 +701,7 @@ write(tf, [("First round discarded. Sampler replaced with a round-robin over spe
 hline(s, 5.15)
 tf = tb(s, L, 5.35, W, 0.8)
 write(tf, [("A speaker-disjoint protocol is only as good as the sampling that feeds it "
-            "— and that failure was completely silent.", {})],
+            "and that failure was completely silent.", {})],
       size=14, line=1.3, space_after=0)
 footer(s, "16 / 18")
 notes(s, "I want to show you this rather than hide it. I had a full set of results, tables "
@@ -750,14 +750,14 @@ eyebrow(s, "WHAT THIS ADDS, AND WHAT I WOULD DO NEXT", dark=True)
 title(s, "Contribution", dark=True)
 cw = 3.73
 for i, (label, body) in enumerate([
-    ("1 — A QUESTION NOBODY HAD ASKED",
+    ("1. A QUESTION NOBODY HAD ASKED",
      "Transmission-codec robustness of frame-level edit localization, separated carefully "
      "from the neural-codec condition prior work already ships."),
-    ("2 — A PIPELINE THAT DOES NOT CORRUPT LABELS",
+    ("2. A PIPELINE THAT DOES NOT CORRUPT LABELS",
      "Label-preserving compression with a correlation-margin alignment test, and metrics "
-     "— segment IoU, signed boundary bias — that this corpus's prior work does "
+     "(segment IoU, signed boundary bias) that this corpus's prior work does "
      "not report."),
-    ("3 — TWO RESULTS, ONE NEGATIVE",
+    ("3. TWO RESULTS, ONE NEGATIVE",
      "Compression degrades localization monotonically with bitrate, by over-triggering. "
      "The standard channel-robustness remedy did not fix it."),
 ]):
@@ -771,7 +771,7 @@ tf = tb(s, L, 5.1, W, 1.1)
 write(tf, [("THE NEXT EXPERIMENT, IN ORDER", {"font": MONO_FONT, "size": 10,
                                               "color": LABEL_DARK})], space_after=8)
 write(tf, [("1. ", {"bold": True, "color": PAPER}),
-           ("Temporal coherence on the output — the first-order problem.    ",
+           ("Temporal coherence on the output, the first-order problem.    ",
             {"color": PALE}),
            ("2. ", {"bold": True, "color": PAPER}),
            ("Unfreeze the top encoder layers, to test whether H2 failed for lack of "
@@ -794,7 +794,7 @@ tf = tb(s, L, 1.5, W, 1.9)
 write(tf, [("Thank you.", {"font": HEAD_FONT, "size": 54, "bold": True,
                            "color": PAPER})], space_after=0, line=1.05)
 tf = tb(s, L, 2.95, 10.2, 1.5)
-write(tf, [("Compression does not hide the edit — it makes the localizer "
+write(tf, [("Compression does not hide the edit; it makes the localizer "
             "over-trigger. Finding ", {"size": 18, "color": PALE}),
            ("where", {"size": 18, "color": PALE, "italic": True}),
            (" is still an open problem.", {"size": 18, "color": PALE})],

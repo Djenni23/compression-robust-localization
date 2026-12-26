@@ -105,7 +105,7 @@ tf = tb(s, L, 5.0, W, 1.3)
 write(tf, [("The PartialEdit corpus ships a condition labelled ", {}), ("-Codec", MONO),
            (". It is the ", {}), ("first", {"italic": True}),
            (" kind. So the published robustness result does not answer the channel "
-            "question — and I checked this in their paper and their code rather "
+            "question, and I checked this in their paper and their code rather "
             "than assuming it.", {})], line=1.35)
 footer(s, f"2 / {TOTAL}")
 notes(s, "This is the slide I expect a question on. PartialEdit has a condition called "
@@ -120,7 +120,7 @@ eyebrow(s, "THE FALSIFIABLE QUESTION", dark=True)
 title(s, "Written down before any experiment runs", dark=True)
 tf = tb(s, L, 1.95, W, 1.0)
 write(tf, [("Does frame-level localization of edited speech survive lossy transmission "
-            "codecs — including codecs never seen in training — and does codec "
+            "codecs, including codecs never seen in training, and does codec "
             "augmentation recover what is lost?", {"size": 19, "color": PAPER})],
       line=1.3, space_after=0)
 cw = 5.75
@@ -198,7 +198,7 @@ cw = 3.73
 for i, (big, head, body, accent) in enumerate([
     ("20 ms", "The grid is not a coincidence",
      "WavLM's convolutional front end has a total stride of 320 samples at 16 kHz "
-     "— exactly 20 ms. One encoder frame is one label frame, with no resampling.", BLUE),
+     "of exactly 20 ms. One encoder frame is one label frame, with no resampling.", BLUE),
     ("94.4M", "Frozen encoder, trained head",
      "The encoder is frozen; only a small frame classifier trains. This is the lighter "
      "substitute the course allows in place of a GPU.", None),
@@ -250,11 +250,11 @@ for y, shift, aligned in [(2.35, 0.0, True), (3.25, 0.33, False), (4.15, 0.0, Tr
         lbl.line.dash_style = 4
     lbl.shadow.inherit = False
 for i, (lab, txt) in enumerate([
-    ("ROW 1 — ORIGINAL", "Edited region (red) sits under its label (blue outline)."),
-    ("ROW 2 — AFTER THE CODEC",
+    ("ROW 1: ORIGINAL", "Edited region (red) sits under its label (blue outline)."),
+    ("ROW 2: AFTER THE CODEC",
      "Audio shifts right. The label does not. The model is now trained to call clean "
      "audio “edited”."),
-    ("ROW 3 — AFTER ALIGNMENT",
+    ("ROW 3: AFTER ALIGNMENT",
      "Cross-correlate, shift back, pad or trim to the exact original length."),
 ]):
     tf = tb(s, 7.2, 2.3 + i * 0.9, 5.4, 0.8)
@@ -312,7 +312,7 @@ hline(s, 5.24)
 tf = tb(s, L, 5.42, W, 1.0)
 write(tf, [("Metrics: ", B),
            ("frame EER and F1, segment IoU, and boundary error in milliseconds reported as "
-            "a signed bias — the last two are not reported by prior work on this "
+            "a signed bias. The last two are not reported by prior work on this "
             "corpus. Ablation: with against without codec augmentation, paired by seed, "
             "three seeds per arm.", {})], size=13.5, line=1.3, space_after=0)
 footer(s, f"7 / {TOTAL}")
@@ -354,13 +354,13 @@ eyebrow(s, "SPRINT B", dark=True)
 title(s, "What happens next", dark=True)
 cw = 3.73
 for i, (label, body) in enumerate([
-    ("1 — RUN THE FROZEN PROTOCOL",
+    ("1. RUN THE FROZEN PROTOCOL",
      "Both arms, three seeds each, all seven conditions, with the threshold chosen once "
      "on clean development data and never re-tuned."),
-    ("2 — COMPARE AGAINST OTHER MODELS",
+    ("2. COMPARE AGAINST OTHER MODELS",
      "A classical baseline with no pretraining, and the boundary-aware mechanism of a "
      "recent competitive model, at the scale this pilot can run."),
-    ("3 — REPORT WHAT CAME OUT",
+    ("3. REPORT WHAT CAME OUT",
      "Including a negative result if that is what the numbers say. The course states "
      "explicitly that a negative result is acceptable if the method is sound."),
 ]):

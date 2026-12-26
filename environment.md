@@ -4,7 +4,7 @@ Everything in `results/` was produced in the environment recorded here. Record a
 section whenever the machine changes, and never edit an old one: a result table is only
 traceable if the environment it came from is still written down.
 
-## Machine A — local development (Windows)
+## Machine A: local development (Windows)
 
 Used for: metrics, the codec pipeline, and the alignment validation in
 `results/codec_alignment_synthetic.csv`.
@@ -47,7 +47,7 @@ python -c "from src.codecs import check_conditions, ffmpeg_version; print(ffmpeg
 Measured on 10 December 2026 on a second Windows machine (Windows 11 Pro 10.0.22000,
 Python 3.13, packages not pinned) carrying `9.1-full_build-www.gyan.dev` instead of the
 `9.0.2` every result in this repository was produced with. The MP3 conditions now come
-back 529 samples late — 33.06 ms at 16 kHz, the classical MP3 decoder delay. ffmpeg
+back 529 samples late, 33.06 ms at 16 kHz, the classical MP3 decoder delay. ffmpeg
 9.0.2 compensated it; 9.1 does not.
 
 | condition | lag under 9.1 | correlation peak | length preserved |
@@ -62,8 +62,8 @@ back 529 samples late — 33.06 ms at 16 kHz, the classical MP3 decoder delay. f
 
 **No result here is affected.** Every run in `results/runs/` was produced under 9.0.2,
 and the alignment step of Section 4.2 corrects the lag it *measures* rather than assuming
-one. Under 9.1 it detects the 529 samples at a correlation peak of 0.985 and above — well
-clear of the margin test — shifts them back, and returns the original sample count, so the
+one. Under 9.1 it detects the 529 samples at a correlation peak of 0.985 and above, well
+clear of the margin test, shifts them back, and returns the original sample count, so the
 frame labels stay valid. Regenerating the compressed pool under 9.1 is therefore safe for
 label alignment, but it is not byte-identical to the pool the published numbers came from,
 and anything re-derived from it should say which ffmpeg produced it.
@@ -118,7 +118,7 @@ checkpoint; see `results/wavlm_frame_alignment.txt` and reproduce with:
 Add `--no-forward` to check the geometry from the config alone, without downloading the
 weights.
 
-## Machine B — Kaggle / Colab GPU
+## Machine B: Kaggle / Colab GPU
 
 To be filled in when GPU training starts. Record: Python version, `pip freeze` of the
 relevant packages, `ffmpeg -version`, the output of `check_conditions()`, the GPU model,

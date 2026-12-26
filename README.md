@@ -49,7 +49,7 @@ segment-level and boundary-level metrics that the prior work does not report.
 
 **One honest qualification.** PartialEdit already shows that including codec-processed
 bona fide audio in training improves localization of edited regions. H2 is therefore not
-novel in *form* — "train with codec data, localize better under codec conditions" has a
+novel in *form*: "train with codec data, localize better under codec conditions" has a
 precedent. It is novel in *domain*: lossy transmission codecs on a finished file, and
 generalisation to codecs and bitrates never seen in training. The paper will say this
 plainly rather than wait for a reviewer to say it.
@@ -107,8 +107,8 @@ under `opus_6k`. Codec augmentation helps consistently only at `opus_6k` (−0.0
 3/3 seeds) and costs +0.0045 on clean audio, which is the drop H2 explicitly disallowed.
 
 **The sharpest result is the model comparison.** A classical baseline (LFCC + a small
-CNN, 40,000 parameters, no pretraining) **beats the WavLM arm on clean audio** — frame
-EER 0.1484 against 0.2101 — **and collapses eleven times harder under compression**
+CNN, 40,000 parameters, no pretraining) **beats the WavLM arm on clean audio**, frame
+EER 0.1484 against 0.2101, **and collapses eleven times harder under compression**
 (+0.3015 against +0.0280 at worst). Evaluated on clean audio alone, the two model
 families rank in the opposite order from how they rank under any codec in the protocol.
 A 2x2 over features and temporal context separates the two factors; a boundary-aware
@@ -116,7 +116,7 @@ head, a lighter substitute for BAM, adds nothing the convolution does not alread
 All five arms across all seven conditions: `results/model_comparison.md`.
 
 **Two caveats that belong next to these numbers.** First, the model emits roughly eleven
-predicted segments per true edited region, on clean audio as much as compressed — a
+predicted segments per true edited region, on clean audio as much as compressed, a
 larger problem than anything compression does, and the next thing to fix. Second, segment
 IoU and boundary error *appear* to improve under compression because they are computed on
 matched segments and compression makes the model emit more of them; the frame-level
@@ -755,7 +755,7 @@ Read before citing. No reference is listed here that has not been read.
   Editing*, Interspeech 2025. arXiv:2506.02958
 - Zhong, Li, Yi, *Enhancing Partially Spoofed Audio Localization with Boundary-aware
   Attention Mechanism*, Interspeech 2024. arXiv:2407.21611, code:
-  https://github.com/media-sec-lab/BAM — read at commit `55f3fb9e`, see
+  https://github.com/media-sec-lab/BAM. Read at commit `55f3fb9e`, see
   [docs/bam_reproduction_notes.md](docs/bam_reproduction_notes.md). **That repository has
   no licence file**, so its code must not be copied into this one.
 - Fursule et al., *Towards Robust Partial-Edit Deepfake Localization: An Edit and

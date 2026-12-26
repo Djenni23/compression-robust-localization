@@ -23,17 +23,17 @@ compression pipeline over the PartialEdit corpus covering Opus, MP3 and AMR-NB, 
 report frame-level EER alongside segment IoU and boundary error in milliseconds, metrics
 prior work on this corpus does not provide.
 
-Over three seeds, **compression degrades localization monotonically with bitrate**:
+Over three seeds, compression degrades localization monotonically with bitrate:
 frame EER rises from 0.2101 on clean audio to 0.2381 under an unseen Opus at 6 kbit/s.
-The mechanism is not blindness but over-triggering — the model almost never misses an
-edited region (1 of 263 on clean), while frame precision falls from 0.451 to 0.337 as
-the bitrate drops. **Codec augmentation did not recover the loss**: it helped
+The mechanism is over-triggering rather than blindness. The model almost never misses
+an edited region (1 of 263 on clean), while frame precision falls from 0.451 to 0.337 as
+the bitrate drops. Codec augmentation did not recover the loss: it helped
 consistently in only the most extreme condition (-0.0028 EER at 6 kbit/s, 3 of 3 seeds)
 and cost +0.0045 EER on clean audio, so our second hypothesis is rejected on its own
-terms. A classical baseline — LFCC features with a small CNN, 40,000 parameters and no
-pretraining — gives the sharpest result: **on clean audio it wins on every metric**
-(frame EER 0.1484 against 0.2101), **and under compression it collapses eleven times
-harder** (+0.3015 against +0.0280 at worst). Evaluated on clean audio alone, the two
+terms. A classical baseline (LFCC features with a small CNN, 40,000 parameters and no
+pretraining) gives the sharpest result: on clean audio it wins on every metric
+(frame EER 0.1484 against 0.2101), and under compression it collapses eleven times
+harder (+0.3015 against +0.0280 at worst). Evaluated on clean audio alone, the two
 model families rank in the opposite order from how they rank under any codec in the
 protocol. We also report a larger problem compression does not cause: the model emits
 roughly eleven predicted segments per true edited region, and its predictions sit inside
@@ -63,13 +63,13 @@ at the cost of clean-audio performance.
 
 The term is ambiguous in this literature and the ambiguity matters here.
 
-A **neural codec** such as Encodec is used *inside* a speech editing system: the waveform
+A neural codec such as Encodec is used *inside* a speech editing system: the waveform
 is encoded into discrete tokens, some tokens are replaced, and the sequence is decoded
 back to audio. The PartialEdit corpus ships `E1-Codec` and `E2-Codec` subsets which are
 exactly this: the editor's output before its final cut-and-paste step, so that the
 unedited regions have also passed through Encodec.
 
-A **transmission codec** such as Opus, MP3 or AMR-NB is applied to a *finished* file, to
+A transmission codec such as Opus, MP3 or AMR-NB is applied to a *finished* file, to
 make it small enough to send. This is what a WhatsApp voice message or a GSM call does,
 and it is what this paper studies.
 
@@ -79,7 +79,7 @@ The two conditions are unrelated, and we never conflate them. Where this paper s
 ### 2.2 What the prior work does and does not cover
 
 PartialEdit [1] introduces the corpus and evaluates localization with BAM [2] on a
-WavLM-Large front end at 20 ms resolution. It reports **frame-level EER only**: no
+WavLM-Large front end at 20 ms resolution. It reports frame-level EER only: no
 segment IoU, no frame F1, no boundary error in milliseconds. Its in-domain clean EER is
 roughly 3.6–3.8% on the E1 and E2 subsets, while transfer across editing systems degrades
 sharply. It reports no result under any transmission codec, and does not discuss
@@ -89,15 +89,15 @@ BAM [2] introduces the boundary-aware attention mechanism this corpus is usually
 localized with. Its released implementation reports frame-level EER, accuracy, precision,
 recall and F1, and is configured by default for 160 ms segments on PartialSpoof.
 
-So the opening is specific: **localization under transmission compression is not
-evaluated anywhere**, and the segment-level and boundary-level metrics that would
+So the opening is specific: localization under transmission compression is not
+evaluated anywhere, and the segment-level and boundary-level metrics that would
 describe *how* a localizer fails are not reported even on clean audio.
 
 ### 2.3 One honest qualification
 
 PartialEdit's own conclusion states that including codec-processed bona fide audio in
-training improves localization of content-edited regions. H2 is therefore **not novel in
-form** — "train with codec data, localize better under codec conditions" has a precedent
+training improves localization of content-edited regions. H2 is therefore not novel in
+form: "train with codec data, localize better under codec conditions" has a precedent
 in that paper. It is novel in domain (lossy transmission codecs applied to a finished
 file) and in requiring generalisation to codecs and bitrates never seen in training. We
 state this rather than wait for a reviewer to.
@@ -107,7 +107,7 @@ state this rather than wait for a reviewer to.
 ### 3.1 Corpus
 
 PartialEdit [1], version 1.1 (Zenodo record 18829689). Built from VCTK. Two subsets are
-public: **E1** (edited with VoiceCraft) and **E2** (SSR-Speech); E3 and E4 are withheld
+public: E1 (edited with VoiceCraft) and E2 (SSR-Speech); E3 and E4 are withheld
 for licensing reasons. Audio is 16 kHz mono, which we verify from the file headers rather
 than assume, since one 20 ms frame is 320 samples only at that rate.
 
@@ -119,7 +119,7 @@ mislabelled in the first release.
 
 The annotation file gives each edited region in seconds. Its real format, determined by
 parsing all 85,007 rows rather than from the record description, is: no header row; a
-subset-qualified path as the first field; the **total duration as the last field**; and
+subset-qualified path as the first field; the total duration as the last field; and
 one start/end pair per region in between.
 
 Over the E1 subset specifically, 42,140 files carry one edited region, 328 carry two and
@@ -128,15 +128,15 @@ Over the E1 subset specifically, 42,140 files carry one edited region, 328 carry
 Two properties contradict the published description of version 1.0, and either would have
 produced systematically wrong labels:
 
-1. **The duration is the last field, not the fourth.** No region boundary in any of the
+1. *The duration is the last field, not the fourth.* No region boundary in any of the
    85,007 rows exceeds the last field, whereas reading the fourth field as the duration
    contradicts the data on every two-region row.
-2. **Some files carry three edited regions**, not at most two: 84,387 rows have one
+2. *Some files carry three edited regions*, not at most two: 84,387 rows have one
    region, 615 have two and 5 have three.
 
 ### 3.3 Frame labels
 
-The 20 ms frame labels are **derived** by us; they are not distributed. A real-valued
+The 20 ms frame labels are derived by us; they are not distributed. A real-valued
 boundary does not land on the frame grid, so a frame can be partly edited and the
 convention must be stated. We mark a frame as edited if the region overlaps it at all,
 which rounds each region outward to whole frames and so gives boundary errors a small
@@ -148,7 +148,7 @@ produce a difference between clean and compressed audio.
 
 ### 3.4 Splits
 
-We use the corpus's **own speaker partition**, so that results are comparable with
+We use the corpus's own speaker partition, so that results are comparable with
 published ones, and we verify at load time that no speaker appears in two splits rather
 than trusting the claim. A speaker-disjoint split matters more than usual here: WavLM
 features carry speaker identity strongly, so a shared speaker would let the model
@@ -165,9 +165,9 @@ Loaded over the E1 subset, the partition gives:
 All 42,471 annotation rows for E1 matched an audio file, with no unparsable row and no
 disagreement between the annotated duration and the file header.
 
-One detail is worth recording because it is the kind that silently breaks a
+One detail matters here, because it is the kind that silently breaks a
 speaker-disjoint guarantee. Most VCTK speakers are named `pNNN`, but the corpus also
-contains one called **`s5`**. Code matching only `pNNN` refused those files outright,
+contains one called `s5`. Code matching only `pNNN` refused those files outright,
 which is how this was noticed; code that had instead fallen back to a nearby match would
 have filed them under another speaker with no symptom. We read the speaker from the
 per-speaker directory the release provides, and raise rather than guess.
@@ -217,7 +217,7 @@ Measured on 20 real utterances with ffmpeg 9.0.2:
 *(`results/codec_alignment_real.csv`)*
 
 Two observations. AMR-NB genuinely delays the signal by about 5 ms and appends a whole
-20 ms frame, and its delay is **not quite constant**: it varies between 77 and 79 samples
+20 ms frame, and its delay is not quite constant: it varies between 77 and 79 samples
 across files, so a fixed constant would not correct it. And no window in any condition
 ended up more than half a label frame away from its correct position, which is the
 threshold at which labels would start being reassigned.
@@ -232,13 +232,13 @@ residual, and report the remaining windows separately as ambiguous.
 
 ### 4.3 Model
 
-A frozen **WavLM-Base+** encoder with a per-frame binary classifier: one hidden layer of
+A frozen WavLM-Base+ encoder with a per-frame binary classifier: one hidden layer of
 256 units, GELU, dropout 0.1, and a single output. 94.6M parameters in total, of which
-**197k train**. Freezing the encoder is the lighter substitute the course allows in the
+197k train. Freezing the encoder is the lighter substitute the course allows in the
 absence of a GPU, and it makes the encoder output cacheable.
 
-The encoder's convolutional front end has a total stride of **320 samples, exactly
-20 ms**, so encoder frame *i* and label frame *i* begin at the same sample and no label
+The encoder's convolutional front end has a total stride of 320 samples, exactly
+20 ms, so encoder frame *i* and label frame *i* begin at the same sample and no label
 resampling is needed. Its receptive field is 400 samples, so each frame also sees 5 ms
 beyond the end of its own label frame; a detected boundary can legitimately arrive up to
 5 ms early. That is a quarter of one frame and is identical in every condition.
@@ -252,7 +252,7 @@ tested.
 Two defaults in the published WavLM configuration are turned off, and both only activate
 in training mode, so neither would have announced itself:
 
-- `apply_spec_augment` with `mask_time_length=10`, which masks spans of **200 ms**. The
+- `apply_spec_augment` with `mask_time_length=10`, which masks spans of 200 ms. The
   edited segments this work localizes are 0.66 s in the median, so this masking would
   erase the evidence while the labels continued to assert it was present.
 - `layerdrop`, which randomly skips transformer layers and makes the representation
@@ -273,7 +273,7 @@ between clean and compressed audio.
 ### 4.5 Loss
 
 Binary cross-entropy averaged over real frames only, with a positive-class weight
-measured from the **crop** distribution rather than the file distribution. These differ,
+measured from the crop distribution rather than the file distribution. These differ,
 and not in an obvious direction: every file contains an edited region, yet a large
 fraction of short random crops contain none, while the positive rate among crops can be
 *higher* than the file-level rate because a region that does land in a short crop fills
@@ -284,16 +284,16 @@ much of it.
 The positive class is "manipulated". We report, per condition and as a change against
 clean:
 
-- **Frame EER**, threshold-free, over 20 ms frames, swept over distinct score values so
+- *Frame EER*, threshold-free, over 20 ms frames, swept over distinct score values so
   that score ties do not create operating points the model cannot reach.
-- **Frame F1**, precision and recall, micro-averaged over frames and macro-averaged over
+- *Frame F1*, precision and recall, micro-averaged over frames and macro-averaged over
   files; the gap between the two says whether a conclusion depends on utterance length.
-- **Frame IoU** and **segment IoU**, the latter with greedy matching of predicted to true
+- *Frame IoU* and segment IoU, the latter with greedy matching of predicted to true
   segments.
-- **Boundary error** in milliseconds on matched segments, reported both as a mean
-  absolute error and as a **signed bias**, because a codec that shifts predictions
+- *Boundary error* in milliseconds on matched segments, reported both as a mean
+  absolute error and as a signed bias, because a codec that shifts predictions
   systematically would be invisible in an absolute value.
-- **Segment counts**: missed segments, false alarms, and files with no prediction at all.
+- *Segment counts*: missed segments, false alarms, and files with no prediction at all.
   These accompany the boundary error in every table, since a model that predicts almost
   nothing would otherwise show an excellent boundary error computed on its few lucky
   segments.
@@ -306,10 +306,10 @@ discriminability with a threshold that no longer fits, and only EER separates th
 
 ## 5. Results
 
-All numbers below are the mean and standard deviation over **three seeds** per
+All numbers below are the mean and standard deviation over three seeds per
 configuration, produced by `scripts/aggregate_seeds.py` into
 [`results/paper_tables.md`](../results/paper_tables.md). The test set is a
-**speaker-balanced sample of 250 utterances** from the official 69-speaker evaluation
+speaker-balanced sample of 250 utterances from the official 69-speaker evaluation
 split: 70,586 frames, 263 annotated edited regions, 13.78 % positive frames. The sample
 is drawn round-robin across speakers so that all 69 appear (3 to 4 files each); drawing
 the first 250 rows instead would have covered 4 speakers, and an earlier version of this
@@ -334,15 +334,15 @@ utterance length.
 
 Two properties of this operating point matter more than the headline numbers.
 
-**Detection is close to saturated; delimitation is not.** Of 263 annotated edited
-regions, the clean-trained model misses **1**, and there is **no** file for which it
+Detection is close to saturated; delimitation is not. Of 263 annotated edited
+regions, the clean-trained model misses 1, and there is no file for which it
 predicts nothing at all. Finding *that* an edit is present is, at this scale, almost
-solved. But the model emits **3,018 predicted segments** for those 263 true ones — about
+solved. But the model emits 3,018 predicted segments for those 263 true ones, about
 eleven fragments per region, and 2,756 segments that match nothing. Frame recall (0.689)
 is well above frame precision (0.451) for the same reason.
 
-**The predicted region sits inside the true one.** The signed boundary biases are
-**+162 ms at the start** and **-194 ms at the end**: predictions begin late and stop
+The predicted region sits inside the true one. The signed boundary biases are
++162 ms at the start and -194 ms at the end: predictions begin late and stop
 early, shrinking each region by roughly 350 ms on average. An absolute boundary error
 would have hidden this, which is why Section 4.6 reports the signed bias as well.
 
@@ -353,7 +353,7 @@ Section 6 returns to it.
 
 ### 5.2 H1: degradation under compression
 
-**H1 is supported.** Every one of the six compressed conditions is worse than clean on
+H1 is supported. Every one of the six compressed conditions is worse than clean on
 frame EER, F1 and IoU, for all three seeds, and the degradation is larger than the
 seed-to-seed spread.
 
@@ -367,28 +367,28 @@ seed-to-seed spread.
 | `amrnb_12k2` (**unseen**) | 12.2 k | 0.2297 ± 0.0032 | +0.0196 | 0.5073 | -0.0376 | 0.002 |
 | `opus_6k` (**unseen**) | 6 k | 0.2381 ± 0.0032 | +0.0280 | 0.4677 | -0.0772 | 0.001 |
 
-Three things are worth stating precisely.
+Three things need stating precisely.
 
-**The loss is monotone in bitrate, within each codec family.** Opus: +0.0041 at 24 k,
+The loss is monotone in bitrate, within each codec family. Opus: +0.0041 at 24 k,
 +0.0100 at 12 k, +0.0280 at 6 k. MP3: +0.0032 at 64 k, +0.0098 at 32 k. The effect is
 therefore not an artefact of one particular encoder; it tracks how much information the
 codec discards.
 
-**The mechanism is over-triggering, not blindness.** As the bitrate falls, frame
-**recall rises** (0.689 clean to 0.764 at `opus_6k`) while frame **precision collapses**
+The mechanism is over-triggering, not blindness. As the bitrate falls, frame
+recall rises (0.689 clean to 0.764 at `opus_6k`) while frame precision collapses
 (0.451 to 0.337), and the number of predicted segments grows from 3,018 to 4,010. The
 compressed signal does not hide the edit; it makes the model's frame-wise cue fire in
 more places. Missed regions go *down* under compression (1.0 to 0.0), not up.
 
-**On unseen conditions, one comparison is controlled and one is not.** `amrnb_12k2`
+On unseen conditions, one comparison is controlled and one is not. `amrnb_12k2`
 (12.2 kbit/s) loses roughly twice what `opus_12k` (12 kbit/s) loses, at essentially the
-same bitrate — this is the cleanest unseen-versus-seen contrast available here. It is
+same bitrate. This is the cleanest unseen-versus-seen contrast available here. It is
 still not decisive, because AMR-NB is narrowband (8 kHz sampling) while Opus at 12 k is
 not, so *unseen codec* and *reduced bandwidth* are not separated. `opus_6k` is the worst
-condition overall, but it is both unseen **and** the lowest bitrate tested, so it cannot
+condition overall, but it is both unseen and the lowest bitrate tested, so it cannot
 be used to argue that unseen-ness as such is what hurts.
 
-**Paired statistics.** Differencing each condition against clean *within* each seed
+Paired statistics. Differencing each condition against clean *within* each seed
 removes the shared seed variation, and the remaining differences are stable: the paired
 standard deviation is 0.0006 to 0.0017 against mean differences of 0.0032 to 0.0280. The
 p-values in the last column come from a paired t-test over seeds, and the percentile
@@ -399,7 +399,7 @@ significance at this sample size. What it shows is that the H1 effect is large r
 to its own seed-to-seed variation, which is the strongest statement three seeds support.
 Full output: `results/paired_tests.md`.
 
-**A warning about two of our own metrics.** Segment IoU and boundary error appear to
+A warning about two of our own metrics. Segment IoU and boundary error appear to
 *improve* under compression (segment IoU 0.4731 clean to 0.5000 at `mp3_32k`; boundary
 error 206.5 ms to 197.2 ms). This is not an improvement. Both are computed on *matched*
 segments, and compression makes the model emit more of them, so a true region is likelier
@@ -409,7 +409,7 @@ frame-level metrics are not affected by matching and carry the H1 conclusion alo
 
 ### 5.3 H2: codec augmentation
 
-**H2 is not supported.** As stated in Section 1, H2 required augmentation to improve
+H2 is not supported. As stated in Section 1, H2 required augmentation to improve
 compressed-condition performance *including on unseen codecs* and *without a significant
 drop on clean audio*. Neither half holds.
 
@@ -423,19 +423,20 @@ drop on clean audio*. Neither half holds.
 | `opus_6k` (unseen) | 0.2381 ± 0.0032 | 0.2353 ± 0.0012 | **-0.0028** ± 0.0025 | **3 / 3** |
 | `amrnb_12k2` (unseen) | 0.2297 ± 0.0032 | 0.2317 ± 0.0012 | +0.0021 ± 0.0030 | 1 / 3 |
 
-Differences are taken **within each seed** and then averaged, because seed *k* of both
+Differences are taken within each seed and then averaged, because seed *k* of both
 arms shares a data split, a subsample and an initialisation stream; differencing first
 removes that shared variation. A negative difference means augmentation helped.
 
-**The only condition where augmentation helps consistently is `opus_6k`**: -0.0028 EER,
+The only condition where augmentation helps consistently is `opus_6k`: -0.0028 EER,
 in all three seeds. That is the most severe condition in the protocol, and it is the one
-case where the pre-registered prediction survives. Even there the effect is small — the
+case where the pre-registered prediction survives. Even there the effect is small: the
 spread (0.0025) is nearly as large as the mean (0.0028), so with three seeds this is a
 consistent *direction*, not a measured magnitude.
 
-**Everywhere else augmentation is neutral or mildly harmful.** On the four seen
+Everywhere else augmentation is neutral or mildly harmful. On the four seen
 conditions the difference is positive (worse) in the mean, with 1 to 2 of 3 seeds
-improving — indistinguishable from noise. On clean audio augmentation costs +0.0045 EER
+improving, which is indistinguishable from
+noise. On clean audio augmentation costs +0.0045 EER
 and no seed improves, which is the clean-audio drop H2 explicitly disallowed. On the
 other unseen condition, `amrnb_12k2`, augmentation is slightly worse.
 
@@ -443,7 +444,7 @@ This is a negative result, and we report it as one. The part worth keeping is th
 not uniform: augmentation buys something exactly where the distortion is most extreme,
 and buys nothing at bitrates where the clean-trained model already copes.
 
-**What the paired statistics add.** Unlike H1, no H2 comparison approaches
+What the paired statistics add. Unlike H1, no H2 comparison approaches
 significance: the best case, `opus_6k`, gives p = 0.187, and the rest fall between 0.358
 and 0.698. Two details survive that. The clean-audio *cost* of augmentation has a
 bootstrap interval of [+0.0005, +0.0122] that excludes zero, so the harm is better
@@ -451,8 +452,8 @@ evidenced than the help; `opus_6k` is the only condition whose interval excludes
 the helpful direction, [-0.0049, -0.0001], and it only just does, from a bootstrap of
 three values that is anti-conservative.
 
-**One observation we deliberately do not promote to a finding.** The augmented arm has a
-*smaller* seed-to-seed standard deviation than the clean-trained arm in **all seven**
+One observation we deliberately do not promote to a finding. The augmented arm has a
+*smaller* seed-to-seed standard deviation than the clean-trained arm in all seven
 conditions (for example 0.0007 against 0.0047 at `opus_12k`). Codec augmentation may act
 as a regulariser that stabilises the solution rather than improving it. But a standard
 deviation estimated from three seeds is itself very noisy, so we record this as something
@@ -462,12 +463,12 @@ The augmented arm also shows an unstable threshold: the clean-dev threshold was 
 0.5453 and 0.7244 across the three seeds, against 0.6317, 0.6621 and 0.6564 for the
 clean-trained arm. Seed 2's outlying threshold is visible in its segment-level numbers.
 Since the threshold is selected on clean dev and then frozen, this instability propagates
-into every threshold-dependent metric for that seed — another reason the EER column,
-which is threshold-free, is the one we draw conclusions from.
+into every threshold-dependent metric for that seed. That is another reason the EER
+column, which is threshold-free, is the one we draw conclusions from.
 
 ### 5.4 Ablation
 
-The experiment above **is** the ablation. The two arms differ in exactly one line of
+The experiment above is the ablation. The two arms differ in exactly one line of
 configuration, `training.codec_pool`; `configs/cpu_h1_clean.yaml` and
 `configs/cpu_h2_augmented.yaml` are otherwise identical apart from `name`, and a check
 asserts it. Architecture, head size, crop length, schedule, class weight, data subset,
@@ -477,7 +478,7 @@ paired by seed, so it isolates codec augmentation alone.
 ### 5.5 Comparison with a classical baseline
 
 The protocol requires a comparison against at least one simple or classical model. We use
-**LFCC features with a small 1-D CNN frame classifier**: 20 linear-frequency cepstral
+LFCC features with a small 1-D CNN frame classifier: 20 linear-frequency cepstral
 coefficients with deltas and delta-deltas, two convolutions of kernel 5, about 40,000
 trainable parameters, and no pretraining of any kind.
 
@@ -487,9 +488,9 @@ it measures the head. Only a model without WavLM can say whether the pretrained 
 is doing the work.
 
 The comparison rests on one equality. Framing the waveform with a 400-sample window and
-a 320-sample hop reproduces the encoder's frame count for **every** input length, since
+a 320-sample hop reproduces the encoder's frame count for every input length, since
 the convolution cascade has receptive field 400 and total stride 320 and so output
-length `floor((n - 400)/320) + 1` — the same formula, verified over 28,572 lengths and
+length `floor((n - 400)/320) + 1`, the same formula, verified over 28,572 lengths and
 held by a regression test. The two models therefore sit on an identical frame grid, and
 the labels, crops, metrics and threshold procedure are reused unchanged; the
 configurations differ only in their model block, and a check asserts it.
@@ -511,7 +512,7 @@ Before drawing that conclusion we have to account for a confound we introduced o
 The baseline's head is two convolutions of kernel 5, so each prediction sees nine frames
 (180 ms) of context. The WavLM arm's head is a per-frame MLP: WavLM's own self-attention
 provides context *inside* the frozen encoder, but the trainable part sees one frame at a
-time. The two arms differ in their features **and** in the context available to the part
+time. The two arms differ in their features and in the context available to the part
 that learns.
 
 Two controls complete the grid, holding everything else fixed:
@@ -523,12 +524,12 @@ Two controls complete the grid, holding everything else fixed:
 | *features are worth* | *+0.0242 (0/3)* | *−0.0410 (3/3)* | |
 
 Differences are paired within seed; negative favours the second arm. Context helps both
-families, and it helps the classical one **four times more**. The consequence is an
-interaction rather than a main effect: **which feature family is better on clean audio
-depends on how much context the trainable part is given.** Without context WavLM wins by
+families, and it helps the classical one four times more. The consequence is an
+interaction rather than a main effect: which feature family is better on clean audio
+depends on how much context the trainable part is given. Without context WavLM wins by
 0.0242; with the same convolutional head LFCC wins by 0.0410, in every seed both times.
-Our first reading of the two-arm result — that the baseline's clean win was simply a
-context effect — is therefore too simple, and the four-cell design is what corrects it.
+Our first reading of the two-arm result (the baseline's clean win was simply a context
+effect) is therefore too simple, and the four-cell design is what corrects it.
 
 #### The robustness gap is a feature effect, and it is large
 
@@ -542,10 +543,10 @@ against each arm's own clean score:
 | LFCC + MLP | 0.2343 | `amrnb_12k2` | +0.1997 | +0.1675 |
 | LFCC + CNN | 0.1484 | `amrnb_12k2` | **+0.3015** | +0.2387 |
 
-The classical features collapse with or without context: **eleven times** the WavLM + MLP
-arm's worst-case loss, and still **eight times** that of the WavLM arm matched to it for
-context. By `mp3_32k` the baseline's EER has reached 0.4162 — close to the 0.5 of a coin
-toss — while the WavLM arms are at 0.2199 and 0.2040. Context buys clean-audio accuracy
+The classical features collapse with or without context: eleven times the WavLM + MLP
+arm's worst-case loss, and still eight times that of the WavLM arm matched to it for
+context. By `mp3_32k` the baseline's EER has reached 0.4162, close to the 0.5 of a coin
+toss, while the WavLM arms are at 0.2199 and 0.2040. Context buys clean-audio accuracy
 in both families and buys robustness in neither: adding it to WavLM slightly *increases*
 the degradation (+0.0368 against +0.0280).
 
@@ -556,9 +557,9 @@ transmission codec re-quantises the spectrum, and that discontinuity is exactly 
 structure re-quantisation discards, while WavLM's representations encode coarser
 structure that survives.
 
-One asymmetry is worth recording. The WavLM arm degrades monotonically with bitrate
-inside each codec family (Section 5.2); the baseline does not. MP3 at 64 kbit/s —
-nearly transparent perceptually, and the mildest condition in the protocol — costs it
+One asymmetry is harder to explain. The WavLM arm degrades monotonically with bitrate
+inside each codec family (Section 5.2); the baseline does not. MP3 at 64 kbit/s,
+nearly transparent perceptually and the mildest condition in the protocol, costs it
 +0.2782, *more* than Opus at 6 kbit/s does (+0.2630), and within MP3 the loss is flat
 across a factor of two in bitrate while within Opus it scales. MDCT quantisation appears
 to damage cepstra structurally rather than in proportion to the information discarded,
@@ -574,8 +575,8 @@ model this corpus is usually localized with, predicts a boundary per frame and u
 prediction to gate message passing between neighbours, so information stops mixing
 across an edge the model believes in. Running their network at 20 ms needs a GPU, so we
 reimplemented the mechanism at our scale: the same gating and the same auxiliary
-boundary loss at weight 0.5, on our frozen WavLM and the same convolutional head. **This
-is a lighter substitute; no number from it may be read as a BAM result.**
+boundary loss at weight 0.5, on our frozen WavLM and the same convolutional head. This
+is a lighter substitute; no number from it may be read as a BAM result.
 
 | Clean audio, 3 seeds | Frame EER | Frame F1 | Pred. segments | Boundary (ms) |
 |---|---|---|---|---|
@@ -583,25 +584,25 @@ is a lighter substitute; no number from it may be read as a BAM result.**
 | WavLM + boundary-aware head | 0.1929 ± 0.0137 | 0.5708 | **1,623** | 176.5 |
 
 Paired by seed, the gate costs +0.0036 EER on clean audio (1 of 3 seeds improved) and
-+0.0034 at `opus_6k` (0 of 3) — no gain, and both differences are smaller than the seed
-spread. It does emit the fewest segments of any arm, 1,623 for 263 true regions, but
-only 4 % fewer than a plain convolutional head. At this scale the gating adds nothing
-the convolution does not already provide; whether it would at BAM's scale is untested,
-and `notebooks/kaggle_run_bam.py` exists to settle that on a GPU.
++0.0034 at `opus_6k` (0 of 3). Neither is a gain, and both differences are smaller than
+the seed spread. It does emit the fewest segments of any arm, 1,623 for 263 true
+regions, but only 4 % fewer than a plain convolutional head. At this scale the gating
+adds nothing the convolution does not already provide; whether it would at BAM's scale
+is untested, and `notebooks/kaggle_run_bam.py` exists to settle that on a GPU.
 
 #### What this says about the research question
 
 This comparison is the strongest justification the project has produced for asking the
 question at all:
 
-> **Evaluated on clean audio alone, the two model families rank in the opposite order
-> from how they rank under any compression.** A reader of the clean-only table would
+> Evaluated on clean audio alone, the two model families rank in the opposite order
+> from how they rank under any compression. A reader of the clean-only table would
 > conclude that a 40,000-parameter classical model beats a 94-million-parameter
 > pretrained encoder at this task. Under the mildest codec in the protocol that reverses.
 
 Every published localization result on this corpus is a clean-audio result. We do not
 claim those results are wrong; we show that the ordering they induce between model
-families does not survive the channel real voice messages pass through — a different
+families does not survive the channel real voice messages pass through, a different
 and more consequential claim than "accuracy drops".
 
 ## 6. Discussion and limitations
@@ -609,16 +610,16 @@ and more consequential claim than "accuracy drops".
 The two hypotheses came out differently, and the asymmetry is the main thing this study
 has to say.
 
-**H1 held, but not for the reason the hypothesis implied.** Compression does degrade
+H1 held, but not for the reason the hypothesis implied. Compression does degrade
 frame-level localization, monotonically with bitrate and in both codec families. The
-failure is not that the model stops seeing the edit — it almost never misses an edited
-region in any condition — but that its frame-wise cue fires in more places, so precision
-falls while recall rises. Compression makes the localizer *noisier*, not *blinder*. For
-an application that must point at a span of audio that is still a real failure, but it
-suggests different remedies (score smoothing, per-condition calibration) than simply
-training on more distortion.
+failure is not that the model stops seeing the edit, since it almost never misses an
+edited region in any condition, but that its frame-wise cue fires in more places, so
+precision falls while recall rises. Compression makes the localizer *noisier*, not
+*blinder*. For an application that must point at a span of audio, that is still a real
+failure, but it suggests different remedies (score smoothing, per-condition calibration)
+than simply training on more distortion.
 
-**H2 did not hold, and the way it failed is the useful part.** Randomized codec
+H2 did not hold, and the way it failed is the useful part. Randomized codec
 augmentation is the standard answer to channel mismatch and it works in speaker
 verification and anti-spoofing; here it helped consistently in exactly one condition and
 cost performance on clean audio, which the hypothesis had explicitly ruled out. Two
@@ -630,27 +631,27 @@ unfreezing the top encoder layers, and that is the single experiment we would ru
 if compute allowed. The variance observation in Section 5.3 points the same way: a
 regulariser's signature rather than a learned invariance.
 
-**The dominant error is not compression at all.** The model emits roughly eleven
+The dominant error is not compression at all. The model emits roughly eleven
 predicted segments per true edited region, and its predictions sit inside the true span
 (start late by ~162 ms, end early by ~194 ms). Compression moves the frame EER by 0.003
 to 0.028; fragmentation is a first-order problem present already on clean audio. The
 system as built is a frame classifier that happens to be evaluated as a localizer, and
 no amount of channel-robustness work will fix that. The obvious next step is to make the
-output temporally coherent — median filtering or morphological closing on the score
+output temporally coherent: median filtering or morphological closing on the score
 sequence as a baseline, a CRF or a segment-level objective as the proper version.
 Section 5.5 is the first evidence along that path, and it is the reason we did not stop
 at the two pre-registered arms.
 
-**What the headline numbers mean.** A frame EER of 0.21 on clean audio is far from
+What the headline numbers mean. A frame EER of 0.21 on clean audio is far from
 deployable, and we do not present it as a competitive result; it is a CPU-scale pilot
-(Section 6.1). The claim this study supports is about the *shape* of the comparison —
+(Section 6.1). The claim this study supports is about the *shape* of the comparison, namely
 the direction and ordering of the degradation across seven conditions under a frozen
-threshold — not about absolute accuracy.
+threshold, rather than about absolute accuracy.
 
 ### 6.1 Limitations of scale
 
-The experiments reported here are a **CPU-scale pilot**: a frozen encoder, a small
-head, a subset of one editing system (E1), a 250-utterance test sample and three seeds —
+The experiments reported here are a CPU-scale pilot: a frozen encoder, a small
+head, a subset of one editing system (E1), a 250-utterance test sample and three seeds,
 the lighter substitute the course permits in the absence of a GPU. Absolute performance
 is therefore below what a fine-tuned WavLM-Large would reach, and three seeds give the
 direction of an effect and whether it was consistent, not a meaningful p-value. What the
@@ -659,25 +660,26 @@ threshold and the same metrics across all seven conditions, paired by seed.
 
 One consequence deserves stating plainly. The H2 effects are of the same order as the
 seed-to-seed spread, so this study can establish that codec augmentation produced no
-large, reliable gain here — a defensible negative claim — but not that the true effect
+large, reliable gain here, which is a defensible negative claim, but not that the true
+effect
 is zero. If codec augmentation helps this task, it helps by less than this experiment
 can resolve.
 
 ### 6.2 Limitations of design
 
-- **One editing system.** Results on E1 (VoiceCraft) need not transfer to E2
+- *One editing system.* Results on E1 (VoiceCraft) need not transfer to E2
   (SSR-Speech), and prior work finds cross-system transfer to be the hard case.
-- **No deletions.** The corpus contains substitutions only.
-- **Simulated channels.** ffmpeg round trips approximate transmission codecs; they do not
+- *No deletions.* The corpus contains substitutions only.
+- *Simulated channels.* ffmpeg round trips approximate transmission codecs; they do not
   reproduce packet loss, jitter concealment, or the automatic gain control and noise
   suppression a real messaging application applies before encoding.
-- **Read speech.** VCTK is read speech in quiet conditions.
-- **Unseen-ness is partly confounded with severity.** Of the two unseen conditions, one
+- *Read speech.* VCTK is read speech in quiet conditions.
+- *Unseen-ness is partly confounded with severity.* Of the two unseen conditions, one
   (`opus_6k`) is also the lowest bitrate tested, and the other (`amrnb_12k2`) is also the
   only narrowband one. Section 5.2 states which comparison is controlled and which is not.
-- **Encoder lookahead.** Each predicted frame sees 5 ms beyond its own label frame, so
+- *Encoder lookahead.* Each predicted frame sees 5 ms beyond its own label frame, so
   boundaries can legitimately be reported up to 5 ms early (Section 4.3).
-- **Two metrics are confounded by segment count.** Segment IoU and boundary error are
+- *Two metrics are confounded by segment count.* Segment IoU and boundary error are
   computed on matched segments and so reward a model that emits more of them (Section
   5.2). We report them anyway, next to the predicted-segment count, rather than dropping
   them after the fact, and draw conclusions from the frame-level metrics.
@@ -691,7 +693,7 @@ and a class weight computed from the wrong distribution (Section 4.5).
 
 A fourth was found only after a first set of results existed, and is recorded here
 because it changed the numbers. The test sample was originally the first 250 rows of the
-evaluation split; that split is ordered by speaker, so it covered **4 of 69 speakers**
+evaluation split; that split is ordered by speaker, so it covered 4 of 69 speakers
 while being reported as a test-set result. Those results were discarded and the sampler
 replaced by a round-robin over speakers (`sample_across_speakers` in `src/evaluate.py`,
 with regression tests). A speaker-disjoint protocol is only as good as the sampling that
@@ -706,8 +708,8 @@ released under CC BY 4.0 and derives from VCTK, whose speakers consented to rese
 use; no new speech was recorded and no personal data beyond the corpus was handled.
 
 Two risks deserve naming. A localizer accurate on clean audio and silently degraded on
-compressed audio is worse than no localizer, because its output still looks confident —
-measuring that degradation is the point of this paper. And any such system could be used
+compressed audio is worse than no localizer, because its output still looks confident.
+Measuring that degradation is the point of this paper. And any such system could be used
 to cast doubt on authentic recordings, so reported performance should always be stated
 with the conditions under which it was measured.
 
@@ -750,6 +752,6 @@ Processing.* IEEE JSTSP, 2022.
 [4] A. Défossez, J. Copet, G. Synnaeve, Y. Adi. *High Fidelity Neural Audio Compression.*
 TMLR, 2023.
 
-> **Note on references.** [1] and [2] have been read, [1] in its arXiv HTML version and
+> Note on references. [1] and [2] have been read, [1] in its arXiv HTML version and
 > [2] through its released code; the figures quoted from [1] in Section 2.2 should be
 > confirmed against the published PDF. [3] and [4] are cited for the components used.
